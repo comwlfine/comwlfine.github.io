@@ -310,6 +310,8 @@ select, input[type="text"] {
   const USER = 'user-95117143';
   const LEVELS = ['1A','1B','1C','2A','2B','2C','3A','3B','3C','4A','4B','4C'];
   const DEFAULT_SET = `https://soundcloud.com/${USER}/sets/listening-framework-3b-03`;
+  // 교재 QR(네이버 단축 주소)을 SoundCloud 주소로 바꿔 주는 Cloudflare 워커 주소
+  const RESOLVER = 'https://naver-qr.piwldud.workers.dev/';
   const $ = (id) => document.getElementById(id);
 
   // ---------- 저장 ----------
@@ -335,6 +337,10 @@ select, input[type="text"] {
   function parseLink(raw) {
     let u;
     try { u = new URL(String(raw).trim()); } catch { return null; }
+    if (/(^|\.)site\.naver\.com$/.test(u.hostname)) {
+      const code = u.pathname.split('/').filter(Boolean)[0];
+      return code && /^[A-Za-z0-9]{3,16}$/.test(code) ? { naver: code } : null;
+    }
     if (!/(^|\.)soundcloud\.com$/.test(u.hostname) && u.hostname !== 'on.soundcloud.com') return null;
     if (u.hostname === 'on.soundcloud.com') return { short: u.href };
     const p = u.pathname.split('/').filter(Boolean);
@@ -358,9 +364,33 @@ select, input[type="text"] {
   async function openLink(raw) {
     const info = parseLink(raw);
     if (!info) { setStatus('SoundCloud 링크가 아니에요. 교재 QR을 다시 찍어 주세요.', true); return; }
+    if (info.naver) {
+      setStatus('QR 주소를 확인하는 중…');
+      try {
+        const url = await resolveNaver(info.naver);
+        return openLink(url);
+      } catch (e) {
+        setStatus(e.message === 'noresolver'
+          ? '교재 QR을 바꿔 줄 변환기가 아직 설정되지 않았어요.'
+          : 'QR 주소를 확인하지 못했어요. 인터넷 연결을 확인하고 다시 찍어 주세요.', true);
+        return;
+      }
+    }
     if (info.short) return loadUrl(info.short, null);
     if (info.set) return loadUrl(info.set, info.track || null);
     return loadUrl(info.single, null);
+  }
+
+  async function resolveNaver(code) {
+    const cache = store.get('naverMap', {});
+    if (cache[code]) return cache[code];
+    const base = store.get('resolver', RESOLVER);
+    if (!base) throw new Error('noresolver');
+    const r = await fetch(`${base}?code=${encodeURIComponent(code)}`);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.url) throw new Error('fail');
+    cache[code] = j.url; store.set('naverMap', cache); // 한 번 찍은 QR은 다음부터 바로 열림
+    return j.url;
   }
 
   async function loadUrl(url, trackPermalink) {
@@ -655,7 +685,7 @@ select, input[type="text"] {
     if (v.readyState >= 2 && v.videoWidth) {
       frameNo++;
       if (frameNo % 10 === 1) {
-        $('scanDiag').textContent = `v2 · 카메라 ${v.videoWidth}×${v.videoHeight} · ${detector ? '내장+jsQR' : (window.jsQR ? 'jsQR' : '인식기 없음')} · 시도 ${frameNo}`;
+        $('scanDiag').textContent = `v3 · 카메라 ${v.videoWidth}×${v.videoHeight} · ${detector ? '내장+jsQR' : (window.jsQR ? 'jsQR' : '인식기 없음')} · 시도 ${frameNo}`;
       }
       // 내장 인식기가 있으면 먼저 쓰고, 실패하거나 못 찾으면 jsQR로 다시 본다
       if (detector) { try { const r = await detector.detect(v); if (r && r[0]) text = r[0].rawValue; } catch {} }
