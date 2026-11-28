@@ -295,6 +295,7 @@ select, input[type="text"] {
   <div class="scan-frame"></div>
   <div class="scan-bottom">
     <p id="scanMsg">교재의 QR 코드를 네모 안에 맞춰요</p>
+    <p id="scanDiag" style="font-size:12px;opacity:.6"></p>
     <div class="scan-btns">
       <label for="qrFile">사진으로 고르기</label>
       <button id="btnCloseScan">닫기</button>
@@ -612,39 +613,64 @@ select, input[type="text"] {
   const detector = ('BarcodeDetector' in window) ? (() => { try { return new BarcodeDetector({ formats: ['qr_code'] }); } catch { return null; } })() : null;
   async function openScanner() {
     $('scanner').hidden = false; $('scanMsg').textContent = '교재의 QR 코드를 네모 안에 맞춰요';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $('scanMsg').textContent = '이 브라우저에서는 카메라를 쓸 수 없어요. "사진으로 고르기"로 QR 사진을 골라 주세요.';
+      return;
+    }
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-      const v = $('scanVideo'); v.srcObject = stream; await v.play();
-      scanning = true; scanLoop();
-    } catch {
-      $('scanMsg').textContent = '카메라를 열 수 없어요. "사진으로 고르기"로 QR 사진을 골라 주세요.';
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false,
+      });
+      const v = $('scanVideo'); v.setAttribute('playsinline', ''); v.muted = true; v.srcObject = stream; await v.play();
+      scanning = true; frameNo = 0; scanLoop();
+    } catch (e) {
+      const why = e && e.name === 'NotAllowedError' ? '카메라 권한이 꺼져 있어요. 브라우저 설정에서 이 사이트의 카메라를 허용해 주세요.'
+        : e && e.name === 'NotFoundError' ? '카메라를 찾지 못했어요.'
+        : `카메라를 열 수 없어요 (${(e && e.name) || '알 수 없는 오류'}).`;
+      $('scanMsg').textContent = why + ' "사진으로 고르기"도 쓸 수 있어요.';
     }
   }
   function closeScanner() {
     scanning = false; $('scanner').hidden = true;
     if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
   }
-  function decodeFrom(source, w, h) {
+  // 이미지(또는 그 가운데 부분)에서 jsQR로 QR 읽기. crop=0.75면 가운데 75% 정사각형만 본다.
+  function decodeFrom(source, w, h, crop, maxSide) {
     if (!window.jsQR || !w || !h) return null;
-    const c = $('scanCanvas'); const scale = Math.min(1, 800 / Math.max(w, h));
-    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+    let sx = 0, sy = 0, sw = w, sh = h;
+    if (crop) { const side = Math.min(w, h) * crop; sx = (w - side) / 2; sy = (h - side) / 2; sw = sh = side; }
+    const scale = Math.min(1, (maxSide || 800) / Math.max(sw, sh));
+    const c = $('scanCanvas');
+    c.width = Math.max(1, Math.round(sw * scale)); c.height = Math.max(1, Math.round(sh * scale));
     const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(source, 0, 0, c.width, c.height);
+    ctx.drawImage(source, sx, sy, sw, sh, 0, 0, c.width, c.height);
     const img = ctx.getImageData(0, 0, c.width, c.height);
-    const r = jsQR(img.data, c.width, c.height);
-    return r ? r.data : null;
+    const r = jsQR(img.data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
+    return r && r.data ? r.data : null;
   }
+  let frameNo = 0;
   async function scanLoop() {
     if (!scanning) return;
     const v = $('scanVideo'); let text = null;
-    if (v.readyState >= 2) {
-      if (detector) { try { const r = await detector.detect(v); if (r[0]) text = r[0].rawValue; } catch {} }
-      else text = decodeFrom(v, v.videoWidth, v.videoHeight);
+    if (v.readyState >= 2 && v.videoWidth) {
+      frameNo++;
+      if (frameNo % 10 === 1) {
+        $('scanDiag').textContent = `v2 · 카메라 ${v.videoWidth}×${v.videoHeight} · ${detector ? '내장+jsQR' : (window.jsQR ? 'jsQR' : '인식기 없음')} · 시도 ${frameNo}`;
+      }
+      // 내장 인식기가 있으면 먼저 쓰고, 실패하거나 못 찾으면 jsQR로 다시 본다
+      if (detector) { try { const r = await detector.detect(v); if (r && r[0]) text = r[0].rawValue; } catch {} }
+      if (!text) text = frameNo % 3 === 0 ? decodeFrom(v, v.videoWidth, v.videoHeight, 0, 960) : decodeFrom(v, v.videoWidth, v.videoHeight, 0.75, 640);
     }
     if (text) { gotQR(text); return; }
-    setTimeout(scanLoop, 150);
+    setTimeout(scanLoop, 120);
   }
   function gotQR(text) {
+    if (!parseLink(text)) {
+      // SoundCloud 링크가 아닌 QR: 무엇을 읽었는지 보여주고 계속 찾는다
+      $('scanMsg').textContent = `SoundCloud 링크가 아닌 QR이에요: ${String(text).slice(0, 60)}`;
+      if (scanning) setTimeout(scanLoop, 1200);
+      return;
+    }
     if (navigator.vibrate) { try { navigator.vibrate(60); } catch {} }
     closeScanner(); openLink(text);
   }
@@ -654,9 +680,10 @@ select, input[type="text"] {
     const f = e.target.files && e.target.files[0]; if (!f) return;
     const img = new Image();
     img.onload = () => {
-      const text = decodeFrom(img, img.naturalWidth, img.naturalHeight);
+      const W = img.naturalWidth, H = img.naturalHeight;
+      const text = decodeFrom(img, W, H, 0, 1200) || decodeFrom(img, W, H, 0.6, 900) || decodeFrom(img, W, H, 0, 2000);
       URL.revokeObjectURL(img.src); e.target.value = '';
-      if (text) gotQR(text); else $('scanMsg').textContent = '이 사진에서 QR을 찾지 못했어요. QR이 크게 나온 사진을 골라 주세요.';
+      if (text) { scanning = false; gotQR(text); } else $('scanMsg').textContent = '이 사진에서 QR을 찾지 못했어요. QR이 크게 나온 사진을 골라 주세요.';
     };
     img.src = URL.createObjectURL(f);
   };
