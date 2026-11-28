@@ -1,7 +1,10 @@
 // 앱 화면 파일만 저장해 두는 간단한 서비스 워커.
 // index.html은 항상 인터넷에서 먼저 받아오므로(새 버전 바로 반영), 끊겼을 때만 저장본을 쓴다.
-const CACHE = 'listening-v3';
-const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'homework-v4';
+const SHELL = [
+  './', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
+  './listening/', './listening/index.html',
+];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

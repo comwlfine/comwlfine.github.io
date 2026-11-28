@@ -1,7 +1,7 @@
 {
-  "name": "리스닝 숙제",
-  "short_name": "리스닝 숙제",
-  "description": "교재 QR을 찍어 리스닝 음원을 듣고, 잘 못 들은 곳으로 돌아가 다시 듣는 앱",
+  "name": "영어 숙제",
+  "short_name": "영어 숙제",
+  "description": "리스닝·교재·그래머 영어 숙제를 한곳에서 하는 앱",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
