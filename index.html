@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EEF3F8">
+<title>리스닝 숙제</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 레이아웃: 휴대폰 세로 한 화면. 위=지금 듣는 단원, 가운데=큰 재생 버튼, 아래=표시·구간반복 */
+:root {
+  --bg: #EEF3F8;
+  --surface: #FFFFFF;
+  --ink: #16233A;
+  --muted: #5B6B82;
+  --line: #D5DEE9;
+  --play: #FFB400;
+  --play-ink: #16233A;
+  --mark: #2E7DD7;
+  --mark-soft: #D9E8FA;
+  --ab: #E8590C;
+  --ab-soft: #FDE3D3;
+  --font-display: "Jua", "Noto Sans KR", system-ui, sans-serif;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Malgun Gothic", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1726; --surface: #18233A; --ink: #EAF0F8; --muted: #9AA9BF; --line: #2A3854;
+    --play: #FFC233; --play-ink: #16233A; --mark: #6AAEFF; --mark-soft: #1E3657; --ab: #FF8A4C; --ab-soft: #45281A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1726; --surface: #18233A; --ink: #EAF0F8; --muted: #9AA9BF; --line: #2A3854;
+  --play: #FFC233; --play-ink: #16233A; --mark: #6AAEFF; --mark-soft: #1E3657; --ab: #FF8A4C; --ab-soft: #45281A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.app {
+  max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px;
+  padding-block: 16px 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* 상단: 단원 */
+.top { display: flex; align-items: center; gap: 10px; }
+.unit { flex: 1; min-width: 0; }
+.unit-book { font-size: 14px; color: var(--muted); font-weight: 500; }
+.unit-name { font-family: var(--font-display); font-size: 34px; line-height: 1.1; letter-spacing: .5px; }
+.pill-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 48px; padding: 0 16px; border-radius: 24px;
+  background: var(--surface); border: 2px solid var(--line); font-weight: 700; font-size: 16px; white-space: nowrap;
+}
+.pill-btn svg { width: 22px; height: 22px; }
+
+/* 트랙 */
+.tracks-label { font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+.tracks { display: flex; flex-wrap: wrap; gap: 10px; }
+.track {
+  min-width: 64px; height: 56px; padding: 0 14px; border-radius: 16px; background: var(--surface);
+  border: 2px solid var(--line); font-family: var(--font-display); font-size: 26px;
+}
+.track[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* 진행 바 */
+.time { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
+.time-now { font-family: var(--font-display); font-size: 44px; }
+.time-total { color: var(--muted); font-size: 18px; }
+.bar { position: relative; height: 44px; margin-top: 4px; }
+.bar-track { position: absolute; left: 0; right: 0; top: 16px; height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.bar-ab { position: absolute; top: 0; bottom: 0; background: var(--ab); opacity: .35; }
+.bar-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); }
+.bar-marks { position: absolute; inset: 0; pointer-events: none; }
+.bar-mark { position: absolute; top: 6px; width: 4px; height: 32px; margin-left: -2px; border-radius: 2px; background: var(--mark); }
+#seek { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; opacity: 0; cursor: pointer; }
+
+/* 큰 컨트롤 */
+.controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.skip { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.skip-row { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.round {
+  width: 72px; height: 72px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line);
+  display: grid; place-items: center; font-family: var(--font-display); font-size: 22px; line-height: 1;
+}
+.round small { display: block; font-family: var(--font-body); font-size: 11px; color: var(--muted); margin-top: 2px; }
+.play {
+  width: 148px; height: 148px; border-radius: 50%; background: var(--play); color: var(--play-ink);
+  display: grid; place-items: center; box-shadow: 0 8px 0 rgba(22,35,58,.18);
+  transition: transform .08s ease;
+}
+.play:active { transform: translateY(4px); box-shadow: 0 4px 0 rgba(22,35,58,.18); }
+.play svg { width: 64px; height: 64px; }
+.play:disabled { opacity: .5; }
+
+/* 표시 · 구간반복 */
+.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tool {
+  height: 60px; border-radius: 16px; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.tool-mark { background: var(--mark-soft); color: var(--mark); }
+.tool-ab { background: var(--ab-soft); color: var(--ab); }
+.tool svg { width: 22px; height: 22px; }
+
+.marks { display: flex; flex-wrap: wrap; gap: 8px; min-height: 0; }
+.mark-chip {
+  display: inline-flex; align-items: center; height: 44px; border-radius: 22px; background: var(--surface);
+  border: 2px solid var(--mark); color: var(--mark); font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden;
+}
+.mark-chip .go { height: 100%; padding: 0 12px 0 16px; color: inherit; }
+.mark-chip .del { height: 100%; padding: 0 12px; color: var(--muted); border-left: 1px solid var(--line); font-size: 18px; }
+.marks-empty { color: var(--muted); font-size: 14px; }
+
+.status { min-height: 20px; font-size: 14px; color: var(--muted); text-align: center; }
+.status.err { color: var(--ab); font-weight: 700; }
+
+.sc-wrap { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+.sc-wrap iframe { display: block; width: 100%; height: 120px; border: 0; }
+
+/* 시트 (단원 바꾸기) */
+.sheet-bg { position: fixed; inset: 0; background: rgba(10,16,28,.5); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet {
+  width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; background: var(--bg); border-radius: 24px 24px 0 0;
+  padding-block: 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 18px;
+}
+.sheet h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 26px; }
+.field-label { font-size: 13px; color: var(--muted); font-weight: 500; margin-bottom: 6px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 4px; gap: 4px; }
+.seg button { height: 48px; border-radius: 10px; font-weight: 700; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.pick-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+select, input[type="text"] {
+  width: 100%; height: 52px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 18px; padding: 0 12px;
+}
+.stepper { display: grid; grid-template-columns: 52px 1fr 52px; height: 52px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.stepper button { font-size: 24px; font-weight: 700; }
+.stepper output { display: grid; place-items: center; font-family: var(--font-display); font-size: 26px; font-variant-numeric: tabular-nums; }
+.primary { height: 56px; border-radius: 16px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 18px; width: 100%; }
+.secondary { height: 52px; border-radius: 14px; background: var(--surface); border: 2px solid var(--line); font-weight: 700; padding: 0 16px; white-space: nowrap; }
+.link-row { display: flex; gap: 8px; }
+.link-row input { flex: 1; min-width: 0; font-size: 15px; }
+.recent { display: flex; flex-direction: column; gap: 8px; }
+.recent button { text-align: left; height: 52px; padding: 0 16px; border-radius: 14px; background: var(--surface); border: 2px solid var(--line); font-weight: 500; display: flex; justify-content: space-between; align-items: center; }
+.recent button span:last-child { color: var(--muted); font-size: 13px; }
+
+/* QR 스캐너 */
+.scanner { position: fixed; inset: 0; background: #000; z-index: 30; display: flex; flex-direction: column; }
+.scanner video { flex: 1; width: 100%; min-height: 0; object-fit: cover; }
+.scan-frame { position: absolute; left: 50%; top: 42%; width: min(70vw, 300px); aspect-ratio: 1; transform: translate(-50%, -50%); border: 4px solid var(--play); border-radius: 24px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45); pointer-events: none; }
+.scan-bottom {
+  padding-block: 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: #000; color: #fff; display: flex; flex-direction: column; gap: 12px; text-align: center;
+}
+.scan-bottom p { margin: 0; font-size: 16px; }
+.scan-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.scan-btns button, .scan-btns label { height: 52px; border-radius: 14px; background: #fff; color: #16233A; font-weight: 700; display: grid; place-items: center; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) { .play { transition: none; } }
+@media (max-width: 370px) {
+  .play { width: 124px; height: 124px; }
+  .round { width: 62px; height: 62px; }
+  .unit-name { font-size: 28px; }
+}
+</style>
+<script src="https://w.soundcloud.com/player/api.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div class="unit">
+      <div class="unit-book" id="unitBook">불러오는 중</div>
+      <div class="unit-name" id="unitName">…</div>
+    </div>
+    <button class="pill-btn" id="btnQR" aria-label="QR 찍기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+      QR
+    </button>
+    <button class="pill-btn" id="btnPick" aria-label="단원 바꾸기">바꾸기</button>
+  </header>
+
+  <section>
+    <div class="tracks-label">교재에 적힌 트랙 번호를 눌러요</div>
+    <div class="tracks" id="tracks"></div>
+  </section>
+
+  <section>
+    <div class="time"><span class="time-now" id="tNow">0:00</span><span class="time-total" id="tTotal">/ 0:00</span></div>
+    <div class="bar">
+      <div class="bar-track"><div class="bar-ab" id="barAB" hidden></div><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+      <div class="bar-marks" id="barMarks"></div>
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="재생 위치">
+    </div>
+  </section>
+
+  <section class="controls">
+    <div class="skip-row">
+      <button class="round" id="back10" aria-label="10초 뒤로">-10<small>초</small></button>
+      <button class="round" id="back5" aria-label="5초 뒤로">-5<small>초</small></button>
+    </div>
+    <button class="play" id="btnPlay" aria-label="재생" disabled>
+      <svg id="icoPlay" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg>
+      <svg id="icoPause" viewBox="0 0 24 24" fill="currentColor" hidden><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></svg>
+    </button>
+    <div class="skip-row">
+      <button class="round" id="fwd5" aria-label="5초 앞으로">+5<small>초</small></button>
+    </div>
+  </section>
+
+  <section class="tools">
+    <button class="tool tool-mark" id="btnMark">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg>
+      여기 표시
+    </button>
+    <button class="tool tool-ab" id="btnAB">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+      <span id="abLabel">구간반복</span>
+    </button>
+  </section>
+
+  <section>
+    <div class="marks" id="marks"></div>
+  </section>
+
+  <div class="status" id="status" role="status"></div>
+
+  <div class="sc-wrap" id="scWrap"></div>
+</main>
+
+<!-- 단원 바꾸기 -->
+<div class="sheet-bg" id="pickSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+    <h2 id="pickTitle">단원 바꾸기</h2>
+    <div>
+      <div class="field-label">책</div>
+      <div class="seg">
+        <button id="segMain" aria-pressed="true">본책</button>
+        <button id="segWB" aria-pressed="false">워크북</button>
+      </div>
+    </div>
+    <div class="pick-row">
+      <div>
+        <div class="field-label">단계</div>
+        <select id="selLevel" aria-label="단계"></select>
+      </div>
+      <div>
+        <div class="field-label">단원</div>
+        <div class="stepper">
+          <button id="unitMinus" aria-label="단원 하나 빼기">−</button>
+          <output id="unitOut">01</output>
+          <button id="unitPlus" aria-label="단원 하나 더하기">+</button>
+        </div>
+      </div>
+    </div>
+    <button class="primary" id="btnOpenUnit">이 단원 열기</button>
+
+    <div>
+      <div class="field-label">SoundCloud 링크로 열기</div>
+      <div class="link-row">
+        <input type="text" id="linkInput" placeholder="https://soundcloud.com/…" inputmode="url" autocomplete="off">
+        <button class="secondary" id="btnOpenLink">열기</button>
+      </div>
+    </div>
+
+    <div id="recentWrap">
+      <div class="field-label">최근 들은 단원</div>
+      <div class="recent" id="recent"></div>
+    </div>
+    <button class="secondary" id="btnClosePick">닫기</button>
+  </div>
+</div>
+
+<!-- QR 스캐너 -->
+<div class="scanner" id="scanner" hidden>
+  <video id="scanVideo" playsinline muted></video>
+  <div class="scan-frame"></div>
+  <div class="scan-bottom">
+    <p id="scanMsg">교재의 QR 코드를 네모 안에 맞춰요</p>
+    <div class="scan-btns">
+      <label for="qrFile">사진으로 고르기</label>
+      <button id="btnCloseScan">닫기</button>
+    </div>
+    <input type="file" id="qrFile" accept="image/*" hidden>
+  </div>
+</div>
+<canvas id="scanCanvas" hidden></canvas>
+
+<script>
+(() => {
+  const USER = 'user-95117143';
+  const LEVELS = ['1A','1B','1C','2A','2B','2C','3A','3B','3C','4A','4B','4C'];
+  const DEFAULT_SET = `https://soundcloud.com/${USER}/sets/listening-framework-3b-03`;
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- 저장 ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+
+  // ---------- 상태 ----------
+  let widget = null;
+  let setUrl = null;      // 정규화된 재생목록 주소
+  let sounds = [];
+  let cur = 0;            // 현재 트랙 인덱스
+  let dur = 0, pos = 0, playing = false;
+  let ab = { a: null, b: null };
+  let pendingTrack = null; // QR/링크로 특정 트랙을 지정했을 때
+  let dragging = false;
+
+  const fmt = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const setStatus = (t, err) => { const el = $('status'); el.textContent = t || ''; el.classList.toggle('err', !!err); };
+
+  // ---------- 링크 해석 ----------
+  function parseLink(raw) {
+    let u;
+    try { u = new URL(String(raw).trim()); } catch { return null; }
+    if (!/(^|\.)soundcloud\.com$/.test(u.hostname) && u.hostname !== 'on.soundcloud.com') return null;
+    if (u.hostname === 'on.soundcloud.com') return { short: u.href };
+    const p = u.pathname.split('/').filter(Boolean);
+    if (p[1] === 'sets' && p[2]) return { set: `https://soundcloud.com/${p[0]}/sets/${p[2]}` };
+    const inParam = u.searchParams.get('in');
+    if (inParam && p.length >= 2) return { set: `https://soundcloud.com/${inParam.replace(/^\/+/, '')}`, track: `https://soundcloud.com/${p[0]}/${p[1]}` };
+    if (p.length >= 2) return { single: `https://soundcloud.com/${p[0]}/${p[1]}` };
+    return null;
+  }
+  function labelFor(url, fallbackTitle) {
+    const m = /listening-framework-(wb-)?([0-9a-z]+)-(\d+)\/?$/i.exec(url || '');
+    if (m) return { book: m[1] ? '워크북' : '본책', name: `${m[2].toUpperCase()} · ${m[3]}`, wb: !!m[1], level: m[2].toUpperCase(), unit: +m[3] };
+    return { book: 'SoundCloud', name: (fallbackTitle || '음원').replace(/ by .*$/, '') };
+  }
+  const samePermalink = (a, b) => {
+    const n = (x) => (x || '').replace(/^https?:\/\/(m\.)?/, '').replace(/[?#].*$/, '').replace(/\/$/, '').toLowerCase();
+    return n(a) === n(b);
+  };
+
+  // ---------- 불러오기 ----------
+  async function openLink(raw) {
+    const info = parseLink(raw);
+    if (!info) { setStatus('SoundCloud 링크가 아니에요. 교재 QR을 다시 찍어 주세요.', true); return; }
+    if (info.short) return loadUrl(info.short, null);
+    if (info.set) return loadUrl(info.set, info.track || null);
+    return loadUrl(info.single, null);
+  }
+
+  async function loadUrl(url, trackPermalink) {
+    setStatus('불러오는 중…');
+    $('btnPlay').disabled = true;
+    let data;
+    try {
+      const r = await fetch(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(url)}`);
+      if (!r.ok) throw new Error(r.status === 404 ? 'notfound' : 'http');
+      data = await r.json();
+    } catch (e) {
+      setStatus(e.message === 'notfound' ? '이 단원은 찾을 수 없어요. 단계와 단원 번호를 확인해 주세요.' : '인터넷 연결을 확인해 주세요.', true);
+      $('btnPlay').disabled = !widget;
+      return false;
+    }
+    const m = /src="([^"]+)"/.exec(data.html || '');
+    const apiUrl = m ? new URL(m[1].replace(/&amp;/g, '&')).searchParams.get('url') : url;
+    setUrl = url;
+    pendingTrack = trackPermalink;
+    const lab = labelFor(url, data.title);
+    $('unitBook').textContent = lab.book;
+    $('unitName').textContent = lab.name;
+    document.title = `${lab.name} · 리스닝 숙제`;
+    addRecent(url, `${lab.book} ${lab.name}`);
+    store.set('lastSet', url);
+    ab = { a: null, b: null };
+    makeWidget(apiUrl);
+    return true;
+  }
+
+  function makeWidget(apiUrl) {
+    const params = new URLSearchParams({
+      url: apiUrl, auto_play: 'false', visual: 'false', show_artwork: 'false', buying: 'false', sharing: 'false',
+      download: 'false', show_comments: 'false', show_playcount: 'false', show_user: 'false', hide_related: 'true', single_active: 'true',
+    });
+    const iframe = document.createElement('iframe');
+    iframe.allow = 'autoplay; encrypted-media';
+    iframe.title = 'SoundCloud 플레이어';
+    iframe.src = `https://w.soundcloud.com/player/?${params}`;
+    $('scWrap').replaceChildren(iframe);
+    sounds = []; cur = 0; dur = 0; pos = 0; playing = false;
+    render();
+    widget = SC.Widget(iframe);
+    const E = SC.Widget.Events;
+    widget.bind(E.READY, () => { fetchSounds(0); });
+    widget.bind(E.PLAY, () => { playing = true; syncTrack(); render(); });
+    widget.bind(E.PAUSE, () => { playing = false; render(); });
+    widget.bind(E.FINISH, () => { playing = false; render(); });
+    widget.bind(E.ERROR, () => setStatus('재생할 수 없는 음원이에요.', true));
+    widget.bind(E.PLAY_PROGRESS, (e) => {
+      pos = e.currentPosition;
+      if (ab.a != null && ab.b != null && pos >= ab.b) { widget.seekTo(ab.a); pos = ab.a; }
+      if (!dragging) renderTime();
+    });
+  }
+
+  function fetchSounds(tries) {
+    widget.getSounds((list) => {
+      sounds = list || [];
+      const missing = sounds.some((s) => !s.title);
+      if (missing && tries < 8) { setTimeout(() => fetchSounds(tries + 1), 400); }
+      renderTracks();
+      if (!missing || tries >= 8) {
+        $('btnPlay').disabled = false;
+        setStatus(sounds.length ? '' : '음원이 없어요.');
+        if (pendingTrack) {
+          const i = sounds.findIndex((s) => samePermalink(s.permalink_url, pendingTrack));
+          pendingTrack = null;
+          if (i > 0) { selectTrack(i, true); return; }
+        }
+        syncTrack();
+      }
+    });
+  }
+
+  function syncTrack() {
+    if (!widget) return;
+    widget.getCurrentSoundIndex((i) => { if (typeof i === 'number') cur = i; renderTracks(); renderMarks(); });
+    widget.getDuration((d) => { dur = d || dur; renderTime(); renderMarks(); });
+  }
+
+  function selectTrack(i, play) {
+    if (!widget) return;
+    if (i !== cur) { ab = { a: null, b: null }; }
+    cur = i; pos = 0;
+    widget.skip(i);
+    if (!play) setTimeout(() => widget.pause(), 50);
+    setTimeout(syncTrack, 300);
+    render();
+  }
+
+  // ---------- 조작 ----------
+  function seekBy(deltaMs) {
+    if (!widget) return;
+    widget.getPosition((p) => {
+      const np = Math.min(Math.max(0, (p || pos) + deltaMs), Math.max(0, dur - 300));
+      widget.seekTo(np); pos = np; renderTime();
+    });
+  }
+  function togglePlay() {
+    if (!widget) return;
+    widget.isPaused((paused) => {
+      if (paused) widget.play(); else widget.pause();
+      playing = paused; renderPlay(); // 누르자마자 아이콘 바꾸기
+    });
+  }
+  // SoundCloud가 PLAY/PAUSE 신호를 빠뜨리는 경우가 있어, 실제 상태를 주기적으로 확인해 맞춘다
+  setInterval(() => {
+    if (!widget) return;
+    widget.isPaused((paused) => { if (playing === paused) { playing = !paused; renderPlay(); } });
+  }, 500);
+
+  // ---------- 표시(책갈피) ----------
+  const markKey = () => { const s = sounds[cur]; return `${setUrl}#${s ? s.id : cur}`; };
+  const getMarks = () => store.get('marks', {})[markKey()] || [];
+  function saveMarks(arr) { const all = store.get('marks', {}); all[markKey()] = arr; store.set('marks', all); }
+  function addMark() {
+    if (!widget) return;
+    widget.getPosition((p) => {
+      const t = Math.max(0, Math.round((p || pos) / 100) * 100);
+      const arr = getMarks();
+      if (arr.some((x) => Math.abs(x - t) < 1500)) { setStatus('이미 가까운 곳에 표시가 있어요.'); return; }
+      arr.push(t); arr.sort((a, b) => a - b); saveMarks(arr); renderMarks();
+      setStatus(`${fmt(t)}에 표시했어요.`);
+    });
+  }
+
+  // ---------- 구간반복 ----------
+  function abStep() {
+    if (!widget) return;
+    widget.getPosition((p) => {
+      p = p || pos;
+      if (ab.a == null) { ab.a = Math.max(0, p - 300); setStatus('시작점을 정했어요. 끝나는 곳에서 한 번 더 눌러요.'); }
+      else if (ab.b == null) {
+        if (p <= ab.a + 500) { setStatus('끝점은 시작점보다 뒤여야 해요.', true); return; }
+        ab.b = p; widget.seekTo(ab.a); widget.play(); setStatus(`${fmt(ab.a)} ~ ${fmt(ab.b)} 반복 중`);
+      } else { ab = { a: null, b: null }; setStatus('구간반복을 껐어요.'); }
+      renderAB();
+    });
+  }
+
+  // ---------- 그리기 ----------
+  function render() { renderPlay(); renderTracks(); renderTime(); renderMarks(); renderAB(); }
+  function renderPlay() {
+    // SVG에는 .hidden 속성이 없어서 attribute로 직접 바꿔야 화면에 반영된다
+    $('icoPlay').toggleAttribute('hidden', playing);
+    $('icoPause').toggleAttribute('hidden', !playing);
+    $('btnPlay').setAttribute('aria-label', playing ? '멈춤' : '재생');
+  }
+  function trackLabel(s, i) {
+    const m = /track\s*(\d+)/i.exec((s && s.title) || '');
+    return m ? m[1] : String(i + 1);
+  }
+  function renderTracks() {
+    const box = $('tracks');
+    box.replaceChildren(...sounds.map((s, i) => {
+      const b = document.createElement('button');
+      b.className = 'track'; b.textContent = trackLabel(s, i);
+      b.setAttribute('aria-pressed', String(i === cur));
+      b.setAttribute('aria-label', `트랙 ${trackLabel(s, i)}`);
+      b.onclick = () => selectTrack(i, true);
+      return b;
+    }));
+  }
+  function renderTime() {
+    $('tNow').textContent = fmt(pos);
+    $('tTotal').textContent = `/ ${fmt(dur)}`;
+    const pct = dur ? Math.min(100, (pos / dur) * 100) : 0;
+    $('barFill').style.width = pct + '%';
+    if (!dragging) $('seek').value = String(Math.round(pct * 10));
+  }
+  function renderMarks() {
+    const arr = setUrl ? getMarks() : [];
+    $('barMarks').replaceChildren(...(dur ? arr.map((t) => { const d = document.createElement('div'); d.className = 'bar-mark'; d.style.left = (t / dur * 100) + '%'; return d; }) : []));
+    const box = $('marks');
+    if (!arr.length) { const p = document.createElement('div'); p.className = 'marks-empty'; p.textContent = '잘 안 들리는 곳에서 "여기 표시"를 누르면 여기에 생겨요.'; box.replaceChildren(p); return; }
+    box.replaceChildren(...arr.map((t, i) => {
+      const chip = document.createElement('span'); chip.className = 'mark-chip';
+      const go = document.createElement('button'); go.className = 'go'; go.textContent = `▶ ${fmt(t)}`;
+      go.setAttribute('aria-label', `${fmt(t)}부터 듣기`);
+      go.onclick = () => { widget.seekTo(t); pos = t; widget.play(); renderTime(); };
+      const del = document.createElement('button'); del.className = 'del'; del.textContent = '×';
+      del.setAttribute('aria-label', `${fmt(t)} 표시 지우기`);
+      del.onclick = () => { const a = getMarks(); a.splice(i, 1); saveMarks(a); renderMarks(); };
+      chip.append(go, del); return chip;
+    }));
+  }
+  function renderAB() {
+    const lab = ab.a == null ? '구간반복' : ab.b == null ? `끝점 누르기` : '반복 끄기';
+    $('abLabel').textContent = lab;
+    const el = $('barAB');
+    if (ab.a != null && dur) {
+      el.hidden = false;
+      const end = ab.b != null ? ab.b : pos;
+      el.style.left = (ab.a / dur * 100) + '%';
+      el.style.width = Math.max(0.5, (end - ab.a) / dur * 100) + '%';
+    } else el.hidden = true;
+  }
+
+  // ---------- 최근 ----------
+  function addRecent(url, label) {
+    let r = store.get('recent', []).filter((x) => x.url !== url);
+    r.unshift({ url, label }); r = r.slice(0, 8); store.set('recent', r);
+  }
+  function renderRecent() {
+    const r = store.get('recent', []);
+    $('recentWrap').hidden = !r.length;
+    $('recent').replaceChildren(...r.map((x) => {
+      const b = document.createElement('button');
+      const a = document.createElement('span'); a.textContent = x.label;
+      const c = document.createElement('span'); c.textContent = x.url === setUrl ? '지금 듣는 중' : '';
+      b.append(a, c);
+      b.onclick = () => { closePick(); loadUrl(x.url, null); };
+      return b;
+    }));
+  }
+
+  // ---------- 단원 바꾸기 시트 ----------
+  const pick = { wb: false, level: '3B', unit: 3 };
+  $('selLevel').replaceChildren(...LEVELS.map((l) => { const o = document.createElement('option'); o.value = l; o.textContent = l; return o; }));
+  function renderPick() {
+    $('segMain').setAttribute('aria-pressed', String(!pick.wb));
+    $('segWB').setAttribute('aria-pressed', String(pick.wb));
+    $('selLevel').value = pick.level;
+    $('unitOut').textContent = String(pick.unit).padStart(2, '0');
+  }
+  function openPick() {
+    const lab = labelFor(setUrl);
+    if (lab.level) { pick.wb = lab.wb; pick.level = lab.level; pick.unit = lab.unit; }
+    renderPick(); renderRecent(); $('pickSheet').hidden = false;
+  }
+  function closePick() { $('pickSheet').hidden = true; }
+  $('btnPick').onclick = openPick;
+  $('btnClosePick').onclick = closePick;
+  $('pickSheet').onclick = (e) => { if (e.target === $('pickSheet')) closePick(); };
+  $('segMain').onclick = () => { pick.wb = false; renderPick(); };
+  $('segWB').onclick = () => { pick.wb = true; renderPick(); };
+  $('selLevel').onchange = (e) => { pick.level = e.target.value; };
+  $('unitMinus').onclick = () => { pick.unit = Math.max(1, pick.unit - 1); renderPick(); };
+  $('unitPlus').onclick = () => { pick.unit = Math.min(99, pick.unit + 1); renderPick(); };
+  $('btnOpenUnit').onclick = async () => {
+    const slug = `listening-framework-${pick.wb ? 'wb-' : ''}${pick.level.toLowerCase()}-${String(pick.unit).padStart(2, '0')}`;
+    closePick();
+    await loadUrl(`https://soundcloud.com/${USER}/sets/${slug}`, null);
+  };
+  $('btnOpenLink').onclick = () => { const v = $('linkInput').value; if (!v.trim()) return; closePick(); openLink(v); $('linkInput').value = ''; };
+
+  // ---------- QR ----------
+  let stream = null, scanning = false;
+  const detector = ('BarcodeDetector' in window) ? (() => { try { return new BarcodeDetector({ formats: ['qr_code'] }); } catch { return null; } })() : null;
+  async function openScanner() {
+    $('scanner').hidden = false; $('scanMsg').textContent = '교재의 QR 코드를 네모 안에 맞춰요';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      const v = $('scanVideo'); v.srcObject = stream; await v.play();
+      scanning = true; scanLoop();
+    } catch {
+      $('scanMsg').textContent = '카메라를 열 수 없어요. "사진으로 고르기"로 QR 사진을 골라 주세요.';
+    }
+  }
+  function closeScanner() {
+    scanning = false; $('scanner').hidden = true;
+    if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  }
+  function decodeFrom(source, w, h) {
+    if (!window.jsQR || !w || !h) return null;
+    const c = $('scanCanvas'); const scale = Math.min(1, 800 / Math.max(w, h));
+    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(source, 0, 0, c.width, c.height);
+    const img = ctx.getImageData(0, 0, c.width, c.height);
+    const r = jsQR(img.data, c.width, c.height);
+    return r ? r.data : null;
+  }
+  async function scanLoop() {
+    if (!scanning) return;
+    const v = $('scanVideo'); let text = null;
+    if (v.readyState >= 2) {
+      if (detector) { try { const r = await detector.detect(v); if (r[0]) text = r[0].rawValue; } catch {} }
+      else text = decodeFrom(v, v.videoWidth, v.videoHeight);
+    }
+    if (text) { gotQR(text); return; }
+    setTimeout(scanLoop, 150);
+  }
+  function gotQR(text) {
+    if (navigator.vibrate) { try { navigator.vibrate(60); } catch {} }
+    closeScanner(); openLink(text);
+  }
+  $('btnQR').onclick = openScanner;
+  $('btnCloseScan').onclick = closeScanner;
+  $('qrFile').onchange = (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const text = decodeFrom(img, img.naturalWidth, img.naturalHeight);
+      URL.revokeObjectURL(img.src); e.target.value = '';
+      if (text) gotQR(text); else $('scanMsg').textContent = '이 사진에서 QR을 찾지 못했어요. QR이 크게 나온 사진을 골라 주세요.';
+    };
+    img.src = URL.createObjectURL(f);
+  };
+
+  // ---------- 버튼 연결 ----------
+  $('btnPlay').onclick = togglePlay;
+  $('back5').onclick = () => seekBy(-5000);
+  $('back10').onclick = () => seekBy(-10000);
+  $('fwd5').onclick = () => seekBy(5000);
+  $('btnMark').onclick = addMark;
+  $('btnAB').onclick = abStep;
+  const seek = $('seek');
+  seek.addEventListener('input', () => { dragging = true; pos = (+seek.value / 1000) * dur; $('tNow').textContent = fmt(pos); $('barFill').style.width = (+seek.value / 10) + '%'; });
+  seek.addEventListener('change', () => { dragging = false; if (widget) widget.seekTo(pos); renderTime(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, select, textarea') || !$('pickSheet').hidden || !$('scanner').hidden) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.code === 'ArrowLeft') seekBy(-5000);
+    else if (e.code === 'ArrowRight') seekBy(5000);
+  });
+
+  // 다른 앱에서 ?u=링크 로 열었을 때 (APK 공유 기능 대비)
+  const qp = new URLSearchParams(location.search).get('u');
+  if (qp) openLink(qp); else loadUrl(store.get('lastSet', DEFAULT_SET), null);
+
+  // 홈 화면 앱 설치용 서비스 워커
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
