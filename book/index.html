@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EEF3F8">
+<title>Into Reading 숙제</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Into Reading: 과 목록 → 과 화면(따라 읽기 / 단어) */
+:root {
+  --bg: #EEF3F8;
+  --surface: #FFFFFF;
+  --ink: #16233A;
+  --muted: #5B6B82;
+  --line: #D5DEE9;
+  --accent: #2E7DD7;
+  --accent-soft: #D9E8FA;
+  --go: #FFB400;
+  --go-ink: #16233A;
+  --done: #2F9E6E;
+  --warn: #E8590C;
+  --font-display: "Jua", "Noto Sans KR", system-ui, sans-serif;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Malgun Gothic", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1726; --surface: #18233A; --ink: #EAF0F8; --muted: #9AA9BF; --line: #2A3854;
+    --accent: #6AAEFF; --accent-soft: #1E3657; --go: #FFC233; --done: #4CC38F; --warn: #FF8A4C;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1726; --surface: #18233A; --ink: #EAF0F8; --muted: #9AA9BF; --line: #2A3854;
+  --accent: #6AAEFF; --accent-soft: #1E3657; --go: #FFC233; --done: #4CC38F; --warn: #FF8A4C;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: .4; cursor: default; }
+[hidden] { display: none !important; }
+
+.app {
+  max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px;
+  padding-block: 16px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.back {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 40px; margin: -6px 0 -8px -6px;
+  padding: 0 12px 0 6px; border-radius: 20px; color: var(--muted); font-weight: 700; font-size: 15px; text-decoration: none;
+}
+.back svg { width: 20px; height: 20px; }
+.back:active { background: var(--line); }
+h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1.1; }
+.sub { margin: 0; color: var(--muted); font-size: 15px; }
+
+/* 권 고르기 */
+.books { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { height: 40px; padding: 0 16px; border-radius: 20px; background: var(--surface); border: 2px solid var(--line); font-weight: 700; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* 과 목록 */
+.tracks { display: flex; flex-direction: column; gap: 8px; }
+.trow {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 18px;
+  background: var(--surface); border: 2px solid var(--line);
+}
+.trow .num { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-family: var(--font-display); font-size: 22px; }
+.trow .tt { flex: 1; min-width: 0; }
+.trow .ttl { display: block; font-weight: 700; font-size: 16px; line-height: 1.3; }
+.trow .pg { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.trow.next { border-color: var(--accent); background: var(--accent-soft); }
+.trow.next .num { background: var(--accent); color: #fff; }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--accent); color: #fff; margin-left: 6px; vertical-align: 2px; }
+.dots { flex: none; display: flex; gap: 4px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--muted); }
+.dot.on { background: var(--done); border-color: var(--done); }
+.only { flex: none; font-size: 12px; color: var(--muted); }
+
+/* 과 화면 머리 */
+.thead .no { font-size: 14px; color: var(--muted); font-weight: 500; }
+.thead h1 { font-size: 30px; margin-top: 2px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 4px; gap: 4px; }
+.tabs button { height: 48px; border-radius: 12px; font-weight: 700; font-size: 16px; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+
+/* 회차(문장/문단/장) */
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mode { height: 64px; border-radius: 16px; background: var(--surface); border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.mode b { font-family: var(--font-display); font-weight: 400; font-size: 21px; line-height: 1.1; }
+.mode small { font-size: 12px; color: var(--muted); }
+.mode[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.mode.done small { color: var(--done); font-weight: 700; }
+
+/* 따라 읽기 카드 */
+.stage { background: var(--surface); border: 2px solid var(--line); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.where { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+.where .pgno { font-family: var(--font-display); font-size: 28px; }
+.where .cnt { color: var(--muted); font-size: 15px; }
+.prog { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.prog i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.say { text-align: center; font-family: var(--font-display); font-size: 30px; line-height: 1.2; min-height: 36px; }
+.say.listen { color: var(--accent); }
+.say.turn { color: var(--done); }
+.hint { text-align: center; color: var(--muted); font-size: 14px; min-height: 20px; margin-top: -8px; }
+.wait { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.wait i { display: block; height: 100%; width: 0; background: var(--done); }
+.controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; gap: 8px; }
+.round { width: 72px; height: 72px; border-radius: 50%; background: var(--bg); border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.round svg { width: 26px; height: 26px; color: var(--ink); }
+.big {
+  width: 136px; height: 136px; border-radius: 50%; background: var(--go); color: var(--go-ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  box-shadow: 0 8px 0 rgba(22,35,58,.18); transition: transform .08s ease;
+  font-family: var(--font-display); font-size: 24px;
+}
+.big svg { width: 48px; height: 48px; }
+.big:active { transform: translateY(4px); box-shadow: 0 4px 0 rgba(22,35,58,.18); }
+.big.turn { background: var(--done); color: #fff; }
+.restart { align-self: center; font-size: 14px; color: var(--muted); text-decoration: underline; padding: 4px 8px; }
+
+.finish { text-align: center; padding: 8px 0; }
+.finish b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 30px; color: var(--done); }
+.finish p { margin: 6px 0 14px; color: var(--muted); }
+
+/* 설정 */
+.opts { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: 14px 16px; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.opt > span { font-weight: 700; font-size: 15px; }
+.opt small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.opt-col { flex-direction: column; align-items: stretch; gap: 8px; }
+.speeds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.speeds button { height: 40px; padding: 0; border-radius: 10px; background: var(--bg); font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+.speeds button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.switch { flex: none; width: 56px; height: 32px; border-radius: 16px; background: var(--line); position: relative; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .15s; }
+.switch[aria-checked="true"] { background: var(--done); }
+.switch[aria-checked="true"]::after { left: 27px; }
+select { height: 40px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-weight: 700; padding: 0 8px; }
+
+/* 통째로 듣기 (아직 문장 나누기가 없는 과) */
+.plain { display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+.plain p { margin: 0; color: var(--muted); font-size: 14px; }
+.ptime { font-family: var(--font-display); font-size: 28px; font-variant-numeric: tabular-nums; }
+.pseek { width: 100%; }
+
+/* 단어 */
+.wgroup h2 { margin: 6px 0 8px; font-size: 15px; color: var(--muted); font-weight: 700; }
+.wlist { display: flex; flex-direction: column; gap: 8px; }
+.wcard { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 2px solid var(--line); }
+.wcard .w { flex: none; min-width: 0; }
+.wcard .en { display: block; font-weight: 700; font-size: 19px; }
+.wcard .kp { display: block; font-size: 13px; color: var(--muted); }
+.wcard .mn { flex: 1; min-width: 0; font-size: 15px; text-align: right; }
+.wcard .pp { display: block; font-size: 12px; color: var(--muted); }
+
+.sheet-bg { position: fixed; inset: 0; background: rgba(10,16,28,.5); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet {
+  width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto; background: var(--bg); border-radius: 24px 24px 0 0;
+  padding-block: 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 14px;
+}
+.sheet .wt { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.sheet .wt h2 { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.1; word-break: break-word; }
+.sheet .ipa { color: var(--muted); font-size: 15px; margin-top: 4px; }
+.sheet .close { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); font-size: 20px; }
+.sheet .mean { font-size: 20px; font-weight: 700; }
+.sheet .mean small { font-size: 13px; color: var(--muted); font-weight: 500; margin-right: 6px; }
+.sbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sbtns button { height: 52px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.sbtns button svg { width: 20px; height: 20px; }
+.box { background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.box h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 700; }
+.box p { margin: 0; line-height: 1.55; }
+.ex { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.ex li span { display: block; font-size: 14px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips span { padding: 4px 10px; border-radius: 12px; background: var(--bg); font-size: 15px; }
+.chips.ant span { background: rgba(232,89,12,.12); }
+
+.status { text-align: center; font-size: 14px; color: var(--muted); min-height: 20px; }
+.status.err { color: var(--warn); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) { .big, .prog i, .switch, .switch::after { transition: none; } }
+@media (max-width: 370px) {
+  .big { width: 116px; height: 116px; }
+  .round { width: 62px; height: 62px; }
+  .mode b { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+
+<!-- 과 목록 -->
+<main class="app" id="vList">
+  <a class="back" href="../">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    숙제 메뉴
+  </a>
+  <h1>Into Reading</h1>
+  <div class="books" id="books"></div>
+  <p class="sub">○○○ = 따라 읽기 1회(문장) · 2회(문단) · 3회(장)</p>
+  <div class="tracks" id="tracks"></div>
+</main>
+
+<!-- 과 화면 -->
+<main class="app" id="vTrack" hidden>
+  <a class="back" href="#" id="toList">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    과 목록
+  </a>
+  <header class="thead">
+    <div class="no" id="tNo"></div>
+    <h1 id="tTitle"></h1>
+  </header>
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" aria-selected="true" data-tab="read">따라 읽기</button>
+    <button role="tab" aria-selected="false" data-tab="words" id="tabWords">단어</button>
+  </div>
+
+  <!-- 따라 읽기 -->
+  <section id="pRead" style="display:flex;flex-direction:column;gap:16px">
+    <div class="modes" id="modes"></div>
+    <div class="stage" id="stage">
+      <div class="where"><span class="pgno" id="wPage">1장</span><span class="cnt" id="wCnt"></span></div>
+      <div class="prog"><i id="wProg"></i></div>
+      <div class="say" id="say">준비됐어요</div>
+      <div class="hint" id="hint"></div>
+      <div class="wait" id="waitBar" hidden><i id="waitFill"></i></div>
+      <div class="controls">
+        <button class="round" id="bPrev" aria-label="이전 구간">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5.5v13a1 1 0 0 1-1.5.86L9 12.86a1 1 0 0 1 0-1.72l9.5-6.5A1 1 0 0 1 20 5.5z"/></svg>
+          이전
+        </button>
+        <button class="big" id="bMain"></button>
+        <button class="round" id="bAgain" aria-label="다시 듣기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg>
+          다시 듣기
+        </button>
+      </div>
+      <button class="restart" id="bRestart">처음부터 하기</button>
+    </div>
+    <div class="stage finish" id="finish" hidden>
+      <b id="finTitle">1회 끝!</b>
+      <p id="finText"></p>
+      <button class="big turn" id="bFinNext" style="margin:0 auto">다음 회차</button>
+    </div>
+    <div class="opts">
+      <div class="opt opt-col"><span>속도</span><div class="speeds" id="speeds"></div></div>
+      <div class="opt"><span>장 고르기<small>그 장 처음부터 해요</small></span><select id="pagePick" aria-label="장 고르기"></select></div>
+      <div class="opt"><span>자동으로 넘기기<small>들은 시간만큼 기다렸다가 다음으로</small></span><button class="switch" id="swAuto" role="switch" aria-checked="false" aria-label="자동으로 넘기기"></button></div>
+      <div class="opt"><span>단어 설명도 듣기<small>쪽 아래 단어 풀이 부분</small></span><button class="switch" id="swGloss" role="switch" aria-checked="false" aria-label="단어 설명도 듣기"></button></div>
+    </div>
+  </section>
+
+  <!-- 아직 문장 나누기가 없는 과 -->
+  <section class="stage plain" id="pPlain" hidden>
+    <p>이 과는 아직 문장 나누기를 준비 중이에요.<br>지금은 통째로 들을 수 있어요.</p>
+    <div class="ptime" id="pTime">0:00 / 0:00</div>
+    <input type="range" class="pseek" id="pSeek" min="0" max="1000" value="0" aria-label="재생 위치">
+    <button class="big" id="pPlay"></button>
+  </section>
+
+  <!-- 단어 -->
+  <section id="pWords" hidden style="display:flex;flex-direction:column;gap:12px"></section>
+
+  <div class="status" id="status" role="status"></div>
+</main>
+
+<div class="sheet-bg" id="sheetBg" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sWord"></div>
+</div>
+
+<script>
+'use strict';
+/* ===================== 교재 데이터 =====================
+ * 음원: 구글 드라이브(다른 분 소유, 링크 공유) 파일 ID.
+ * 저작권 때문에 본문 글은 넣지 않는다. 시간표·단어·제가 쓴 뜻과 예문만 넣는다.
+ * 새 권(G4.2 등)은 BOOKS에 한 덩어리 추가. 과별 시간표는 TIMING에 추가.
+ */
+const BOOKS = [
+  { key: 'g41', name: 'G4.1', tracks: [
+    [1, '1idNTJpegNAq5ZDazMH0_LUgEv8l1y8IA', 'What Makes Us Who We Are', '10~11'],
+    [2, '155u28jP_4-fiGJjbx3RMAp2FzngJez1G', 'The Story of You', '16~17'],
+    [3, '19XXzRBdDPGoktSBbd-UD9AZE3S2nDajH', 'Flora & Ulysses: The Illuminated Adventures', '19~40'],
+    [4, '1o07Xg_AKXzOBEFebNBsIrdTIS3oLs7o7', 'Yes! We Are Latinos', '45~54'],
+    [5, '1vzltSdj04u-JdfY6ohM9-PvAL5zIaDva', 'The Year of the Rat', '59~72'],
+    [6, '1jgunZxuwmxe-QshTYneKDPsBH-pJkLP-', 'Kitoto the Mighty', '77~90'],
+    [7, '1U3_Art_EPrIjk2FoM8JPbFaOorlmohja', 'Come to Your Senses', '98~99'],
+    [8, '1C_tsLlgClYPwb9obDRhZJBdZQogBiSv8', 'What Are the Five Senses?', '104~105'],
+    [9, '1Qu95Y8_ZvM7anwd4f2emxYL8XpNoZYur', 'The Science Behind Sight', '107~122'],
+    [10, '1JxjUjlfw8mrys3vRBShSkRzQNKylBjRj', 'Blind Ambition', '133~138'],
+    [11, '1Vjfq08rcRRYNoe1KK0YR21tVGGgagqkh', 'The Game of Silence', '143~156'],
+    [12, '1UO7n9v2apUeUoM-yrJB8qlpmJLI2sQl7', 'Rise to the Occasion', '164~165'],
+    [13, '1k8LCMiuZ_NezO6eabhg_yTRzPaMP4Lo1', 'Never Give Up!', '170~171'],
+    [14, '1II3AOL62K_Ud47x-4t-Xlxu42o4iJwyW', 'Rent Party Jazz', '173~186'],
+    [15, '1in61Wmt1QyV6znbyxeffq7nWPGRzB591', 'The Galveston Hurricane of 1900', '192~196'],
+    [16, '1DOMOOSny-mo1aU36DIyzqq2qSMWIAd8l', 'Catch Me If You Can', '201~210'],
+    [17, '1oC9VThgeHY-hkyIuKVPS8JFjm_Ffsf3E', 'My Diary from Here to There', '215~228'],
+    [18, '106qRLx0JHe9XFzFjQGq61fT_MnqUGBKK', 'Heroic Feats', '236~237'],
+    [19, '1fCWYsJvwJnNFAGo9rhe1rPtzy7OczfXE', "Who's a Hero?", '242~243'],
+    [20, '12EzqQzLKATcLySogiEpA4Bq3j79idtsg', 'Prince Charming Misplaces His Bride', '245~262'],
+    [21, '1BKEkHQmiL3dX2VZ94zFt98cvJnf_-8vq', 'Smokejumpers to the Rescue!', '267~270'],
+    [22, '1jS64uwTo1XThgBUXk5kSe8ODCFrlfgle', 'Perseus and the Fall of Medusa', '275~284'],
+    [23, '14l4cdpTAi2YkCqAF2wEK11NnxevUeFp6', 'The Battle of the Alamo', '289~302'],
+    [24, '125X_6sFLxOGG4_46uWHulvqRbj2f0NGm', 'Art Everywhere', '310~311'],
+    [25, '1Nejgcof0wzme6FyIUoGB--jrLiY-wsd-', 'Why Art Centers Matter', '316~317'],
+    [26, '1qpyJ5PjpHcryH4awRR8LhA6co5NpwPCN', 'The Beatles Were Fab (and They Were Funny)', '319~338'],
+    [27, '1B2yGqakY4pK8fE-3YdC4RcQGkTVNjtF-', "Let's Dance Around the World", '349~354'],
+    [28, '1gB-dS42AA786okf5Lci36W2mPvkAQDgW', 'The Art of Poetry', '359~370'],
+  ] },
+];
+
+/* 과별 시간표 (키: 권-과)
+ * segs  : [시작, 끝, 시작, 끝, ...] 초. 한 칸 = 문장 하나(쉼 0.7초 이상으로 자름)
+ * pages : 각 장의 마지막 문장 번호(마지막 장은 생략). 음원에서 4초 쉼 = 장 넘김
+ * gloss : 쪽 아래 단어 설명을 읽는 구간 [처음, 끝] 문장 번호
+ * paras : 문단이 시작하는 문장 번호 (본문 의미로 정함)
+ */
+const TIMING = {
+  'g41-11': {
+    segs: [2.03,3.65,4.9,6.29,7.34,9.95,14.01,18.84,19.78,27.07,28.07,32.59,33.79,37.8,38.75,46.64,48.66,50.71,51.73,55.15,56.07,61.64,62.57,63.4,64.14,68.65,69.53,72.11,73.56,74.19,75.21,80.04,81.12,81.57,82.56,91.14,92.18,94.69,95.56,97.73,98.65,100.82,101.81,105.57,106.42,108.29,109.2,112.38,113.11,115.1,116.29,121.8,122.79,127.6,128.31,134.51,138.61,143.45,144.31,147.74,148.76,150.71,151.83,154.7,155.43,158.09,158.94,159.44,160.56,161.04,162.02,163.37,164.71,165.41,166.34,167.62,168.44,171.09,172.43,175.13,176.18,179.09,180.3,188.13,189.01,189.56,190.57,194.07,195.05,204.47,206.45,206.9,208.17,208.66,209.81,210.32,211.72,212.11,213.12,213.8,214.77,215.92,217.29,217.76,218.85,219.45,220.36,220.96,222.58,223.18,224.33,228.19,232.23,236.32,237.41,238.49,239.47,242.96,244,248.58,249.69,255.54,256.72,258.4,259.41,264.69,265.88,269.42,270.47,275.21,276.3,279.92,281.63,282.37,283.54,286.82,287.86,290.43,291.81,295.65,296.53,302.69,303.85,306.42,307.64,311.71,313.01,316.53,317.81,322.47,324.23,331.18,332.45,337.46,338.7,345.24,346.35,348.01,348.86,350.27,351.42,355.07,355.77,359.12,363.22,366.85,368.15,374.02,375.13,379.31,380.42,382.89,384,388.65,389.65,391.71,392.79,398.2,398.92,407.12,408.08,409.27,410.31,411.23,412.09,414.38,415.47,417.24,418.02,419.09,419.85,424.82,426.37,426.92,427.72,428.29,429.12,431.32,432.85,433.3,434.63,439.13,443.08,453.51,454.81,455.58,456.34,457.26,458.05,460.23,462,462.6,463.66,467.78,471.79,473.05,474.14,478.77,479.77,483.73,485.14,487.04,488.58,490.83,491.55,494.72,495.7,499.58,500.74,504.12,505.29,508.57,509.48,511.2,512.17,516.81,517.72,520.55,521.52,526.53,527.79,531.18,532.18,535.83,536.63,538.14,539.48,545.2,546.25,551.17,552.1,554.91,556.06,558.19,559.22,571,572.91,573.61,574.63,578.56,582.62,587.27,588.28,591.32,592.34,597.42,598.58,600.93,601.98,604.13,605.32,611.52,612.63,615.55,617.46,621.89,622.85,630.81,631.97,636.64,637.49,638.82,639.7,643.96,645.72,646.27,647.04,647.85,648.98,654.28,656.08,656.84,657.96,662.41,666.47,672.54,673.39,675.06,675.98,678.57,679.45,682.15,682.98,684.26,685.32,691.58,692.91,698.11,699.06,701.18,702.78,707.19,708.44,712.87,714.08,718.93,719.97,720.87,721.58,722.59,723.53,728.6,729.54,730.93,731.73,733.45,734.3,735.69,736.56,742.76,743.93,750.32,751.1,752.79,753.9,755.55,756.3,757.25,758.18,764.86,766.89,767.64,768.87,774.78,778.88,781.27,782.01,784.09,784.98,792.38,793.49,798.11,798.92,801.61,802.7,809.95,811.38,821.26,822.07,831.17,832.81,834.99,835.87,841.41,842.37,845.49,846.9,847.46,848.53,851.64,855.78,861.69,862.74,868.76,869.76,870.92,872.06,876.59,877.33,879.42,880.48,882.56,883.87,888.02,889.07,891.77,892.98,896.46,897.67,904.67,905.89,911.12,912.24,914.83,915.79,921.19,925.18,929.59,930.54,932.72,933.64,937.41,938.5,940.89,941.62,946.47,947.67,951.07,952.06,956.57,957.56,961.67],
+    pages: [2, 27, 55, 81, 100, 106, 129, 146, 171, 184, 197],
+    gloss: [[45, 55], [96, 100], [105, 106], [128, 129], [142, 146], [170, 171], [183, 184]],
+    paras: [0, 3, 8, 14, 16, 21, 28, 33, 41, 56, 66, 69, 75, 82, 83, 88, 91, 101, 102, 107, 110, 111, 114, 123, 125, 130, 137, 147, 154, 155, 167, 172, 178, 180, 185, 188, 191, 194, 198, 200, 203],
+    /* 단어: kind core=교재 핵심 단어, native=오지브웨 말(각주), extra=더 알아두면 좋은 단어
+     * seg=본문에서 나오는 문장, say=성우가 단어만 읽는 부분(있을 때) */
+    words: [
+      { w: 'absurd', kind: 'core', ipa: '/əbˈsɜːrd/', ko: '업써드', pos: '형용사', mean: '터무니없는, 말도 안 되게 우스운', seg: 28, say: 54,
+        ety: '라틴어 absurdus(음이 안 맞는, 엉뚱한)에서 왔어요. ab-(벗어난) + surdus(귀가 먹은, 둔한).',
+        ex: [['It is absurd to wear a coat in the swimming pool.', '수영장에서 코트를 입는 건 말도 안 돼.'], ['The clown made an absurd face.', '광대가 우스꽝스러운 표정을 지었어.']],
+        syn: ['silly', 'ridiculous', 'foolish'], ant: ['sensible', 'reasonable'], rel: ['absurdity (터무니없음)'] },
+      { w: 'taunt', kind: 'core', ipa: '/tɔːnt/', ko: '톤트', pos: '명사·동사', mean: '놀림, 약 올리는 말 / 놀리다', seg: 94, say: 99,
+        ety: '500년쯤 전에 생긴 말이에요. 프랑스어 tant pour tant(똑같이 되갚기)에서 왔다는 설이 있어요.',
+        ex: [['He ignored his friend\'s taunts.', '그는 친구의 놀림을 못 들은 척했어.'], ['Don\'t taunt your little brother.', '동생을 약 올리지 마.']],
+        syn: ['tease', 'mock'], ant: ['praise', 'compliment'], rel: ['taunting (약 올리는)'] },
+      { w: 'forfeit', kind: 'core', ipa: '/ˈfɔːrfɪt/', ko: '포r핏', pos: '동사', mean: '(규칙을 어겨서) 잃다, 기권하다', seg: 101, say: 105,
+        ety: '옛 프랑스어 forfait(잘못, 반칙)에서 왔어요. 라틴어 foris(밖) + facere(하다) → 규칙 밖의 일을 해서 잃는 것.',
+        ex: [['If you cheat, you forfeit the game.', '반칙하면 경기를 잃게 돼.'], ['Only four players came, so the team had to forfeit.', '선수가 넷만 와서 그 팀은 기권해야 했어.']],
+        syn: ['lose', 'give up', 'surrender'], ant: ['win', 'keep', 'gain'], rel: ['forfeiture (몰수)'] },
+      { w: 'despised', kind: 'core', ipa: '/dɪˈspaɪzd/', ko: '디스파이즈드', pos: '동사(과거)', mean: '몹시 싫어했다, 경멸했다 (despise)', seg: 124, say: 128,
+        ety: '라틴어 despicere(내려다보다)에서 왔어요. de-(아래로) + specere(보다).',
+        ex: [['I despise cleaning my room.', '나는 방 청소가 정말 싫어.'], ['Most cats despise getting wet.', '고양이들은 대부분 젖는 걸 아주 싫어해.']],
+        syn: ['hated', 'disliked', 'loathed'], ant: ['loved', 'admired', 'adored'], rel: ['spectator (구경꾼)', 'inspect (살펴보다)', '→ spec = 보다'] },
+      { w: 'ferocious', kind: 'core', ipa: '/fəˈroʊʃəs/', ko: '퍼로우셔스', pos: '형용사', mean: '사나운, 흉포한', seg: 138, say: 145,
+        ety: '라틴어 ferox(사나운)에서 왔어요. ferus(야생의)가 뿌리예요.',
+        ex: [['A ferocious lion roared at the hunters.', '사나운 사자가 사냥꾼들에게 으르렁거렸어.'], ['The storm was ferocious last night.', '어젯밤 폭풍은 아주 거셌어.']],
+        syn: ['fierce', 'savage', 'wild'], ant: ['gentle', 'tame', 'mild'], rel: ['fierce (사나운, 같은 뿌리)', 'feral (야생으로 돌아간)'] },
+      { w: 'elaborately', kind: 'core', ipa: '/ɪˈlæbərətli/', ko: '일래버럿리', pos: '부사', mean: '공들여, 정교하게', seg: 157, say: 170,
+        ety: '라틴어 elaborare(힘들여 만들어 내다)에서 왔어요. e-(밖으로) + labor(일).',
+        ex: [['The cake was elaborately decorated with flowers.', '케이크가 꽃으로 공들여 장식되어 있었어.'], ['She elaborately planned the birthday party.', '그녀는 생일 파티를 아주 꼼꼼하게 계획했어.']],
+        syn: ['carefully', 'intricately', 'in detail'], ant: ['simply', 'plainly'], rel: ['elaborate (정교한)', 'labor (노동)', 'laboratory (실험실)'] },
+      { w: 'coveted', kind: 'core', ipa: '/ˈkʌvɪtɪd/', ko: '커비티드', pos: '동사(과거)', mean: '(남의 것을) 몹시 탐냈다 (covet)', seg: 174, say: 183,
+        ety: '옛 프랑스어 coveitier에서 왔고, 라틴어 cupere(몹시 바라다)가 뿌리예요.',
+        ex: [['He coveted his friend\'s new bike.', '그는 친구의 새 자전거를 몹시 갖고 싶어 했어.'], ['Every runner covets the gold medal.', '모든 달리기 선수는 금메달을 탐내.']],
+        syn: ['desired', 'craved', 'wanted'], ant: ['rejected', 'ignored'], rel: ['Cupid (사랑의 신 큐피드, 같은 뿌리)'] },
+
+      { w: "eya'", kind: 'native', ipa: '', ko: '에야', pos: '오지브웨 말', mean: '응, 예 (yes)', seg: 33, say: 46,
+        ety: '북아메리카 원주민 오지브웨족의 말이에요. 주인공 Omakayas가 오지브웨족 소녀예요.' },
+      { w: 'asineeg', kind: 'native', ipa: '', ko: '아시닉', pos: '오지브웨 말', mean: '돌무더기 (돌 여러 개)', seg: 36, say: 49,
+        ety: 'asin(돌)의 여럿을 나타내는 말이에요.' },
+      { w: 'asin', kind: 'native', ipa: '', ko: '아신', pos: '오지브웨 말', mean: '돌 (stone)', seg: 41, say: 52,
+        ety: '오지브웨 말로 "돌". Omakayas는 조용히 있으려고 자기가 돌이라고 생각해요.' },
+      { w: 'gego', kind: 'native', ipa: '', ko: '게고', pos: '오지브웨 말', mean: '하지 마! 그만해!', seg: 91, say: 97,
+        ety: '누군가를 말릴 때 외치는 말이에요.' },
+      { w: 'makakun', kind: 'native', ipa: '', ko: '마카쿤', pos: '오지브웨 말', mean: '자작나무 껍질로 만든 그릇들', seg: 135, say: 143,
+        ety: '자작나무 껍질을 접고 나무껍질 실로 꿰매 만든 그릇이에요.' },
+
+      { w: 'intensity', kind: 'extra', ipa: '/ɪnˈtensəti/', ko: '인텐서티', pos: '명사', mean: '강렬함, 세기', seg: 26,
+        ety: '라틴어 intendere(팽팽하게 당기다)에서 왔어요. in + tendere(늘이다).',
+        ex: [['The sun shone with great intensity.', '햇빛이 아주 강렬하게 내리쬐었어.'], ['She stared at the puzzle with intensity.', '그녀는 퍼즐을 뚫어지게 쳐다봤어.']],
+        syn: ['strength', 'force', 'power'], ant: ['weakness', 'calmness'], rel: ['intense (강렬한)', 'tense (긴장한)', 'extend (늘리다)'] },
+      { w: 'deranged', kind: 'extra', ipa: '/dɪˈreɪndʒd/', ko: '디레인지드', pos: '형용사', mean: '미친 듯한, 정신 나간', seg: 27,
+        ety: '프랑스어 déranger(흐트러뜨리다)에서 왔어요. dé-(벗어나) + rang(줄, 순서) → 질서가 무너진.',
+        ex: [['The villain let out a deranged laugh.', '악당이 미친 듯이 웃었어.'], ['We made deranged faces for the funny photo.', '우리는 웃긴 사진을 찍으려고 괴상한 표정을 지었어.']],
+        syn: ['crazy', 'wild', 'mad'], ant: ['calm', 'sane', 'normal'], rel: ['arrange (정리하다)', 'range (범위)', '→ rang = 줄'] },
+      { w: 'triumphantly', kind: 'extra', ipa: '/traɪˈʌmfəntli/', ko: '트라이엄펀틀리', pos: '부사', mean: '의기양양하게, 이겼다는 듯이', seg: 77,
+        ety: '라틴어 triumphus(개선 행진)에서 왔어요. 옛 로마에서 전쟁에 이긴 장군이 벌이던 행진이에요.',
+        ex: [['He held up the trophy triumphantly.', '그는 의기양양하게 트로피를 들어 올렸어.'], ['She smiled triumphantly after solving the riddle.', '수수께끼를 풀고 그녀는 뿌듯하게 웃었어.']],
+        syn: ['victoriously', 'proudly'], ant: ['sadly', 'gloomily'], rel: ['triumph (승리)'] },
+      { w: 'endurance', kind: 'extra', ipa: '/ɪnˈdʊrəns/', ko: '인두어런스', pos: '명사', mean: '참을성, 견디는 힘', seg: 86,
+        ety: '라틴어 indurare(단단하게 하다)에서 왔어요. in + durus(단단한).',
+        ex: [['Running a marathon takes endurance.', '마라톤을 뛰려면 지구력이 필요해.'], ['Her endurance helped her finish the long hike.', '참을성 덕분에 그녀는 긴 산행을 끝까지 해냈어.']],
+        syn: ['patience', 'stamina', 'persistence'], ant: ['weakness', 'impatience'], rel: ['endure (견디다)', 'durable (튼튼한)', 'during (~동안)'] },
+      { w: 'mischief', kind: 'extra', ipa: '/ˈmɪstʃɪf/', ko: '미스치프', pos: '명사', mean: '장난, 못된 짓', seg: 87,
+        ety: '옛 프랑스어 meschief(불행)에서 왔어요. mes-(나쁘게) + chief(끝) → 일이 나쁘게 끝남.',
+        ex: [['The puppy is always getting into mischief.', '강아지는 늘 말썽을 피워.'], ['The twins were planning some mischief.', '쌍둥이가 무슨 장난을 꾸미고 있었어.']],
+        syn: ['trouble', 'naughtiness', 'pranks'], ant: ['good behavior', 'obedience'], rel: ['mischievous (장난꾸러기의)'] },
+      { w: 'scorch', kind: 'extra', ipa: '/skɔːrtʃ/', ko: '스코r치', pos: '동사', mean: '그슬리다, 살짝 태우다', seg: 89,
+        ety: '어디서 왔는지 확실하지 않아요. 옛 북유럽 말 "쪼그라들다"와 관련 있다는 설이 있어요.',
+        ex: [['Be careful not to scorch the toast.', '토스트를 태우지 않게 조심해.'], ['The hot sun scorched the grass.', '뜨거운 햇볕에 풀이 누렇게 탔어.']],
+        syn: ['burn', 'singe', 'sear'], ant: ['cool', 'freeze'], rel: ['scorching (타는 듯이 더운)'] },
+      { w: 'discipline', kind: 'extra', ipa: '/ˈdɪsəplɪn/', ko: '디서플린', pos: '명사', mean: '자제력, 스스로 참는 힘, 규율', seg: 95,
+        ety: '라틴어 disciplina(가르침)에서 왔어요. discipulus(제자, 학생)가 뿌리예요.',
+        ex: [['It takes discipline to practice piano every day.', '매일 피아노를 연습하려면 자제력이 필요해.'], ['The soldiers marched with great discipline.', '군인들은 질서 있게 행진했어.']],
+        syn: ['self-control', 'order'], ant: ['disorder', 'chaos'], rel: ['disciple (제자)'] },
+      { w: 'unnerved', kind: 'extra', ipa: '/ʌnˈnɜːrvd/', ko: '언너r브드', pos: '형용사·동사(과거)', mean: '겁먹은, 불안해진', seg: 109,
+        ety: 'un-(빼앗다) + nerve(용기, 힘). nerve는 라틴어 nervus(힘줄)에서 왔어요.',
+        ex: [['The strange noise unnerved me.', '이상한 소리에 나는 겁이 났어.'], ['He was unnerved by the barking dog.', '짖는 개 때문에 그는 불안해졌어.']],
+        syn: ['scared', 'shaken', 'upset'], ant: ['calm', 'confident', 'brave'], rel: ['nerve (용기)', 'nervous (긴장한)'] },
+      { w: 'warily', kind: 'extra', ipa: '/ˈwerəli/', ko: '웨어럴리', pos: '부사', mean: '조심스럽게, 경계하며', seg: 141,
+        ety: '옛 영어 wær(조심하는)에서 왔어요.',
+        ex: [['The cat looked warily at the new dog.', '고양이가 새로 온 개를 경계하며 쳐다봤어.'], ['We walked warily across the ice.', '우리는 얼음 위를 조심조심 걸었어.']],
+        syn: ['carefully', 'cautiously'], ant: ['carelessly', 'boldly'], rel: ['aware (알고 있는)', 'beware (조심해)', '→ 같은 뿌리'] },
+      { w: 'serene', kind: 'extra', ipa: '/səˈriːn/', ko: '서린', pos: '형용사', mean: '고요한, 평온한', seg: 177,
+        ety: '라틴어 serenus(맑은, 구름 없는 하늘)에서 왔어요.',
+        ex: [['The lake was serene in the early morning.', '이른 아침 호수는 고요했어.'], ['Grandma always looks serene.', '할머니는 늘 평온해 보이셔.']],
+        syn: ['calm', 'peaceful', 'quiet'], ant: ['noisy', 'upset', 'stormy'], rel: ['serenity (평온)'] },
+      { w: 'longingly', kind: 'extra', ipa: '/ˈlɔːŋɪŋli/', ko: '롱잉리', pos: '부사', mean: '간절히 바라며, 애타게', seg: 185,
+        ety: '옛 영어 langian(길어지다 → 오래 그리워하다)에서 왔어요.',
+        ex: [['The dog looked longingly at my sandwich.', '개가 내 샌드위치를 애타게 쳐다봤어.'], ['She gazed longingly at the snow outside.', '그녀는 밖의 눈을 간절한 눈으로 바라봤어.']],
+        syn: ['wistfully', 'eagerly'], ant: ['indifferently'], rel: ['long for (~을 몹시 바라다)', 'longing (갈망)'] },
+      { w: 'temptation', kind: 'extra', ipa: '/tempˈteɪʃən/', ko: '템테이션', pos: '명사', mean: '유혹, 하고 싶은 마음', seg: 189,
+        ety: '라틴어 temptare(건드려 보다, 시험해 보다)에서 왔어요.',
+        ex: [['I fought the temptation to eat another cookie.', '쿠키를 하나 더 먹고 싶은 마음을 꾹 참았어.'], ['Video games are a big temptation before homework.', '숙제 전에는 게임이 큰 유혹이야.']],
+        syn: ['urge', 'desire', 'pull'], ant: ['dislike', 'disinterest'], rel: ['tempt (유혹하다)', 'attempt (시도하다)'] },
+    ],
+  },
+};
+
+/* ===================== 저장 (localStorage, ir_ 접두어) ===================== */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('ir_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('ir_' + k, JSON.stringify(v)); } catch {} },
+};
+const MODES = [
+  { key: 's', label: '1회', name: '문장', unit: '문장' },
+  { key: 'p', label: '2회', name: '문단', unit: '문단' },
+  { key: 'g', label: '3회', name: '장', unit: '장' },
+];
+const SPEEDS = [0.7, 0.8, 0.9, 1, 1.1, 1.2];
+
+/* ===================== 도우미 ===================== */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (t) => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></svg>';
+const ICON_SOUND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
+const ICON_BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>';
+
+function audioUrl(track) {
+  // 미리보기(이 PC)에서만: ?audio=local 이면 시험용 서버의 mp3를 쓴다 (미리보기 창은 구글 드라이브를 막음)
+  const q = new URLSearchParams(location.search);
+  if (q.get('audio') === 'local' && location.hostname === 'localhost') return `${location.origin}/track${String(track.n).padStart(2, '0')}.mp3`;
+  return `https://drive.usercontent.google.com/download?id=${track.id}&export=download`;
+}
+
+/* ===================== 상태 ===================== */
+let book = BOOKS.find((b) => b.key === store.get('book', BOOKS[0].key)) || BOOKS[0];
+let track = null;       // { n, id, title, pages }
+let data = null;        // TIMING 항목 (없으면 통째로 듣기)
+let mode = 's';
+let units = [];         // [{ a, b, page }]
+let cur = 0;            // 지금 구간 번호
+let phase = 'start';    // start | listen | paused | turn | finish
+let speed = store.get('speed', 1);
+let auto = store.get('auto', false);
+let withGloss = store.get('gloss', false);
+
+const audio = new Audio();
+audio.preload = 'auto';
+let stopAt = null, onStop = null, raf = 0, waitTimer = 0, waitRaf = 0;
+
+const keyOf = () => `${book.key}-${track.n}`;
+const doneOf = (k) => store.get('done', {})[k] || [false, false, false];
+function setDone(k, i) { const d = store.get('done', {}); d[k] = d[k] || [false, false, false]; d[k][i] = true; store.set('done', d); }
+function posOf(k, m) { return (store.get('pos', {})[k] || {})[m] || 0; }
+function setPos(k, m, v) { const p = store.get('pos', {}); p[k] = p[k] || {}; p[k][m] = v; store.set('pos', p); }
+
+/* ===================== 과 목록 ===================== */
+function renderBooks() {
+  $('books').innerHTML = BOOKS.map((b) => `<button class="chip" data-book="${b.key}" aria-pressed="${b === book}">${esc(b.name)}</button>`).join('');
+}
+$('books').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-book]'); if (!b) return;
+  book = BOOKS.find((x) => x.key === b.dataset.book); store.set('book', book.key); renderBooks(); renderTracks();
+});
+
+function nextTrackN() {
+  // 다음 숙제 = 시간표가 있는 과 중에서 3회를 다 못 끝낸 가장 앞 과
+  for (const [n] of book.tracks) {
+    const k = `${book.key}-${n}`;
+    if (TIMING[k] && !doneOf(k).every(Boolean)) return n;
+  }
+  return null;
+}
+function renderTracks() {
+  const next = nextTrackN();
+  $('tracks').innerHTML = book.tracks.map(([n, , title, pages]) => {
+    const k = `${book.key}-${n}`, has = !!TIMING[k], d = doneOf(k);
+    const right = has ? `<span class="dots" aria-label="따라 읽기 ${d.filter(Boolean).length}회 완료">${d.map((x) => `<span class="dot${x ? ' on' : ''}"></span>`).join('')}</span>`
+                      : '<span class="only">듣기만</span>';
+    return `<button class="trow${n === next ? ' next' : ''}" data-n="${n}">
+      <span class="num">${n}</span>
+      <span class="tt"><span class="ttl">${esc(title)}${n === next ? '<span class="tag">다음 숙제</span>' : ''}</span><span class="pg">${pages}쪽</span></span>
+      ${right}</button>`;
+  }).join('');
+}
+$('tracks').addEventListener('click', (e) => {
+  const r = e.target.closest('[data-n]'); if (!r) return;
+  fromList = true;
+  location.hash = `${book.key}-${r.dataset.n}`;
+});
+
+/* ===================== 화면 전환 (주소 #g41-11) ===================== */
+function route() {
+  const m = /^#(\w+)-(\d+)$/.exec(location.hash);
+  const b = m && BOOKS.find((x) => x.key === m[1]);
+  const t = b && b.tracks.find(([n]) => n === +m[2]);
+  stopAll();
+  closeSheet();
+  if (!t) {
+    fromList = false; track = null; audio.removeAttribute('src'); audio.load();
+    $('vTrack').hidden = true; $('vList').hidden = false; renderBooks(); renderTracks();
+    const nx = document.querySelector('.trow.next'); if (nx) nx.scrollIntoView({ block: 'center' });
+    return;
+  }
+  book = b;
+  openTrack({ n: t[0], id: t[1], title: t[2], pages: t[3] });
+}
+window.addEventListener('hashchange', route);
+let fromList = false; // 목록에서 들어왔으면 '뒤로'로 돌아가서 휴대폰 뒤로 버튼과 같은 동작이 되게
+$('toList').addEventListener('click', (e) => {
+  e.preventDefault();
+  if (fromList) history.back();
+  else { history.replaceState(null, '', location.pathname + location.search); route(); }
+});
+
+function openTrack(t) {
+  track = t; data = TIMING[keyOf()] || null;
+  store.set('last', { book: book.key, n: t.n });
+  $('vList').hidden = true; $('vTrack').hidden = false; window.scrollTo(0, 0);
+  $('tNo').textContent = `${book.name} · ${t.n}과 · ${t.pages}쪽`;
+  $('tTitle').textContent = t.title;
+  setStatus('');
+  const url = audioUrl(t);
+  if (url.startsWith(location.origin) && location.hostname === 'localhost') {
+    // 미리보기용 서버는 중간 위치로 건너뛰기를 못 해서 통째로 받아 메모리에서 재생
+    fetch(url).then((r) => r.blob()).then((b) => { if (track === t) audio.src = URL.createObjectURL(b); });
+  } else audio.src = url;
+  audio.playbackRate = speed;
+  $('tabs').hidden = !data;
+  $('tabWords').textContent = data ? `단어 ${data.words.length}` : '단어';
+  showTab('read');
+  if (data) {
+    const d = doneOf(keyOf());
+    mode = MODES[Math.max(0, d.indexOf(false))].key;
+    if (d.every(Boolean)) mode = 's';
+    renderModes(); buildUnits(); cur = Math.min(posOf(keyOf(), mode), units.length - 1); setPhase('start');
+    renderPagePick(); renderWords();
+  }
+}
+
+/* ===================== 탭 ===================== */
+function showTab(tab) {
+  for (const b of $('tabs').children) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+  $('pRead').hidden = !data || tab !== 'read';
+  $('pRead').style.display = $('pRead').hidden ? 'none' : 'flex';
+  $('pPlain').hidden = !!data;
+  $('pWords').hidden = !data || tab !== 'words';
+  $('pWords').style.display = $('pWords').hidden ? 'none' : 'flex';
+  if (!data) renderPlain();
+}
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  if (b.dataset.tab === 'words' && (phase === 'listen' || phase === 'turn')) { stopAll(); setPhase('paused'); }
+  showTab(b.dataset.tab);
+});
+
+/* ===================== 구간 만들기 ===================== */
+const segS = (i) => data.segs[i * 2], segE = (i) => data.segs[i * 2 + 1];
+const nSegs = () => data.segs.length / 2;
+function pageOf(i) { let p = 0; while (p < data.pages.length && i > data.pages[p]) p++; return p; }
+function isGloss(i) { return data.gloss.some(([a, b]) => i >= a && i <= b); }
+
+function buildUnits() {
+  const N = nSegs(), paraStart = new Set(data.paras), out = [];
+  let u = null;
+  const flush = () => { if (u) out.push(u); u = null; };
+  for (let i = 0; i < N; i++) {
+    const g = isGloss(i);
+    if (g && !withGloss) { flush(); continue; }
+    const pg = pageOf(i);
+    let cut;
+    if (!u) cut = true;
+    else if (mode === 's') cut = true;
+    else if (u.page !== pg) cut = true;
+    else if (mode === 'p') cut = paraStart.has(i) || g !== u.gloss;   // 단어 설명은 문단 하나로 따로
+    else cut = false;                                                 // 장: 한 장 통째로
+    if (cut) { flush(); u = { a: i, b: i, page: pg, gloss: g }; } else { u.b = i; }
+  }
+  flush();
+  units = out;
+}
+function unitRange(u) {
+  const N = nSegs();
+  const prevEnd = u.a > 0 ? segE(u.a - 1) : 0;
+  const nextStart = u.b < N - 1 ? segS(u.b + 1) : segE(u.b) + 1;
+  return [Math.max(prevEnd, segS(u.a) - 0.15), Math.min(nextStart - 0.05, segE(u.b) + 0.3)];
+}
+
+/* ===================== 재생 엔진 ===================== */
+function whenReady() {
+  if (audio.readyState >= 1) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const ok = () => { clean(); res(); }, bad = () => { clean(); rej(new Error('load')); };
+    const clean = () => { audio.removeEventListener('loadedmetadata', ok); audio.removeEventListener('error', bad); };
+    audio.addEventListener('loadedmetadata', ok); audio.addEventListener('error', bad);
+    if (audio.networkState === 0 || audio.error) audio.load();
+  });
+}
+async function playRange(from, to, done) {
+  stopAll();
+  setStatus('음원 불러오는 중…');
+  try {
+    await whenReady();
+    audio.playbackRate = speed;
+    audio.currentTime = from;
+    stopAt = to; onStop = done;
+    await audio.play();
+    setStatus('');
+    tick();
+  } catch (err) {
+    stopAt = null; onStop = null;
+    setStatus('음원을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.', true);
+    if (phase === 'listen') setPhase('paused');
+  }
+}
+// 구간 끝에서 멈추기: 짧은 타이머 + timeupdate 둘 다로 확인 (화면이 안 보여도 멈추게)
+function checkStop() {
+  if (stopAt != null && audio.currentTime >= stopAt) {
+    audio.pause(); clearInterval(raf); stopAt = null; const f = onStop; onStop = null; if (f) f();
+  }
+}
+function tick() { clearInterval(raf); raf = setInterval(checkStop, 30); }
+audio.addEventListener('timeupdate', checkStop);
+audio.addEventListener('ended', () => { if (stopAt != null) { stopAt = 0; checkStop(); } }); // 마지막 문장은 파일 끝에서 멈춤
+function stopAll() {
+  clearInterval(raf); clearTimeout(waitTimer); cancelAnimationFrame(waitRaf);
+  stopAt = null; onStop = null;
+  if (!audio.paused) audio.pause();
+  if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch {}
+}
+
+/* ===================== 따라 읽기 ===================== */
+function renderModes() {
+  const d = doneOf(keyOf());
+  $('modes').innerHTML = MODES.map((m, i) =>
+    `<button class="mode${d[i] ? ' done' : ''}" data-mode="${m.key}" aria-pressed="${m.key === mode}"><b>${m.label} ${m.name}</b><small>${d[i] ? '● 다 했어요' : '○ 아직'}</small></button>`).join('');
+}
+$('modes').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mode]'); if (!b || b.dataset.mode === mode) return;
+  stopAll(); mode = b.dataset.mode; renderModes(); buildUnits();
+  cur = Math.min(posOf(keyOf(), mode), units.length - 1); setPhase('start');
+});
+
+function setPhase(p) {
+  phase = p;
+  const u = units[cur], M = MODES.find((m) => m.key === mode);
+  $('stage').hidden = p === 'finish'; $('finish').hidden = p !== 'finish';
+  if (p === 'finish') return;
+  const pages = data.pages.length + 1;
+  $('wPage').textContent = u.gloss ? `${u.page + 1}장 · 단어 설명` : `${u.page + 1}장`;
+  $('wCnt').textContent = `${M.unit} ${cur + 1} / ${units.length} · 전체 ${pages}장`;
+  $('wProg').style.width = `${(cur / units.length) * 100}%`;
+  $('pagePick').value = String(u.page);
+  const say = $('say'), main = $('bMain'), hint = $('hint');
+  say.className = 'say'; main.className = 'big';
+  $('waitBar').hidden = true;
+  $('bPrev').disabled = cur === 0;
+  $('bAgain').disabled = p === 'start';
+  $('bRestart').hidden = !(p === 'start' && cur > 0);
+  if (p === 'start') {
+    say.textContent = cur > 0 ? '이어서 해요' : '준비됐어요';
+    hint.textContent = `${M.name}을 듣고, 멈추면 따라 읽어요`;
+    main.innerHTML = `${ICON_PLAY}시작`;
+  } else if (p === 'listen') {
+    say.textContent = '잘 들어요'; say.classList.add('listen');
+    hint.textContent = '';
+    main.innerHTML = `${ICON_PAUSE}멈춤`;
+  } else if (p === 'paused') {
+    say.textContent = '잠깐 멈췄어요';
+    hint.textContent = '';
+    main.innerHTML = `${ICON_PLAY}계속`;
+  } else if (p === 'turn') {
+    say.textContent = '이제 따라 읽어요!'; say.classList.add('turn');
+    hint.textContent = cur === units.length - 1 ? '마지막이에요. 다 읽으면 "끝"을 눌러요' : (auto ? '다 읽으면 저절로 넘어가요' : '다 읽으면 "다음"을 눌러요');
+    main.classList.add('turn');
+    main.innerHTML = cur === units.length - 1 ? '끝' : '다음 ▶';
+  }
+}
+
+function listen() {
+  const u = units[cur];
+  setPos(keyOf(), mode, cur);
+  setPhase('listen');
+  const [from, to] = unitRange(u);
+  playRange(from, to, () => { setPhase('turn'); if (auto) startWait(to - from); });
+}
+function startWait(len) {
+  const ms = ((len / speed) * 1.5 + 1.5) * 1000, t0 = performance.now();
+  $('waitBar').hidden = false;
+  const step = () => {
+    const r = Math.min(1, (performance.now() - t0) / ms);
+    $('waitFill').style.width = `${r * 100}%`;
+    if (r < 1) waitRaf = requestAnimationFrame(step);
+  };
+  waitRaf = requestAnimationFrame(step);
+  waitTimer = setTimeout(goNext, ms);
+}
+function goNext() {
+  stopAll();
+  if (cur >= units.length - 1) return finish();
+  cur++; listen();
+}
+function finish() {
+  const i = MODES.findIndex((m) => m.key === mode);
+  setDone(keyOf(), i); setPos(keyOf(), mode, 0);
+  renderModes();
+  const d = doneOf(keyOf()), nextI = d.indexOf(false);
+  $('finTitle').textContent = `${MODES[i].label} ${MODES[i].name} 따라 읽기 끝!`;
+  $('finText').textContent = nextI < 0 ? '3회를 모두 마쳤어요. 정말 잘했어요!' : `다음은 ${MODES[nextI].label} ${MODES[nextI].name} 따라 읽기예요.`;
+  $('bFinNext').textContent = nextI < 0 ? '단어 보러 가기' : '다음 회차';
+  $('bFinNext').dataset.next = nextI < 0 ? 'words' : MODES[nextI].key;
+  cur = 0; setPhase('finish');
+}
+$('bFinNext').addEventListener('click', () => {
+  const nx = $('bFinNext').dataset.next;
+  if (nx === 'words') { showTab('words'); mode = 's'; renderModes(); buildUnits(); cur = 0; setPhase('start'); return; }
+  mode = nx; renderModes(); buildUnits(); cur = 0; setPhase('start');
+});
+
+$('bMain').addEventListener('click', () => {
+  if (phase === 'start') listen();
+  else if (phase === 'listen') { audio.pause(); clearInterval(raf); stopAt = null; onStop = null; setPhase('paused'); }
+  else if (phase === 'paused') {
+    // 멈춘 자리부터 이어서 그 구간 끝까지
+    const [, to] = unitRange(units[cur]);
+    const from = audio.currentTime && audio.currentTime < to ? audio.currentTime : unitRange(units[cur])[0];
+    setPhase('listen');
+    playRange(from, to, () => { setPhase('turn'); if (auto) startWait(to - unitRange(units[cur])[0]); });
+  }
+  else if (phase === 'turn') goNext();
+});
+$('bAgain').addEventListener('click', () => { stopAll(); listen(); });
+$('bPrev').addEventListener('click', () => { if (cur > 0) { stopAll(); cur--; listen(); } });
+$('bRestart').addEventListener('click', () => { cur = 0; setPos(keyOf(), mode, 0); setPhase('start'); });
+
+function renderPagePick() {
+  const n = data.pages.length + 1;
+  $('pagePick').innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i}">${i + 1}장</option>`).join('');
+}
+$('pagePick').addEventListener('change', () => {
+  const p = +$('pagePick').value, i = units.findIndex((u) => u.page === p);
+  if (i < 0) return;
+  stopAll(); cur = i; setPos(keyOf(), mode, cur); setPhase('start');
+});
+
+/* 설정 */
+function renderSpeeds() {
+  $('speeds').innerHTML = SPEEDS.map((s) => `<button data-sp="${s}" aria-pressed="${s === speed}">${s === 1 ? '보통' : s}</button>`).join('');
+}
+$('speeds').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-sp]'); if (!b) return;
+  speed = +b.dataset.sp; store.set('speed', speed); audio.playbackRate = speed; renderSpeeds();
+});
+function renderSwitches() { $('swAuto').setAttribute('aria-checked', String(auto)); $('swGloss').setAttribute('aria-checked', String(withGloss)); }
+$('swAuto').addEventListener('click', () => {
+  auto = !auto; store.set('auto', auto); renderSwitches();
+  if (phase === 'turn') { stopAll(); if (auto) startWait(4); setPhase('turn'); if (auto) $('waitBar').hidden = false; }
+});
+$('swGloss').addEventListener('click', () => {
+  withGloss = !withGloss; store.set('gloss', withGloss); renderSwitches();
+  if (!data) return;
+  const seg = units[cur] ? units[cur].a : 0;
+  stopAll(); buildUnits();
+  cur = Math.max(0, units.findIndex((u) => u.b >= seg)); setPhase('start');
+});
+
+/* ===================== 통째로 듣기 ===================== */
+function renderPlain() {
+  $('pPlay').innerHTML = audio.paused ? `${ICON_PLAY}듣기` : `${ICON_PAUSE}멈춤`;
+  $('pTime').textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+  if (audio.duration) $('pSeek').value = String(Math.round((audio.currentTime / audio.duration) * 1000));
+}
+$('pPlay').addEventListener('click', async () => {
+  if (!audio.paused) { audio.pause(); return renderPlain(); }
+  setStatus('음원 불러오는 중…');
+  try { await whenReady(); audio.playbackRate = speed; await audio.play(); setStatus(''); }
+  catch { setStatus('음원을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', true); }
+  renderPlain();
+});
+$('pSeek').addEventListener('input', () => { if (audio.duration) audio.currentTime = (+$('pSeek').value / 1000) * audio.duration; });
+audio.addEventListener('timeupdate', () => { if (track && !data) renderPlain(); });
+audio.addEventListener('pause', () => { if (track && !data) renderPlain(); });
+audio.addEventListener('loadedmetadata', () => { if (track && !data) renderPlain(); });
+
+/* ===================== 단어 ===================== */
+const KINDS = [
+  ['core', '교재 핵심 단어'],
+  ['extra', '더 알아두면 좋은 단어'],
+  ['native', '오지브웨 말 (쪽 아래 풀이)'],
+];
+function renderWords() {
+  $('pWords').innerHTML = KINDS.map(([k, label]) => {
+    const list = data.words.map((w, i) => [w, i]).filter(([w]) => w.kind === k);
+    if (!list.length) return '';
+    return `<div class="wgroup"><h2>${label} ${list.length}</h2><div class="wlist">${list.map(([w, i]) =>
+      `<button class="wcard" data-w="${i}"><span class="w"><span class="en">${esc(w.w)}</span><span class="kp">[${esc(w.ko)}]</span></span>
+        <span class="mn">${esc(w.mean)}<span class="pp">${pageOf(w.seg) + 1}장</span></span></button>`).join('')}</div></div>`;
+  }).join('') + '<p class="sub" style="font-size:13px">뜻·어원·예문은 이해를 돕기 위해 새로 쓴 설명이에요.</p>';
+}
+$('pWords').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (b) openWord(+b.dataset.w); });
+
+const canSpeak = () => 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
+function openWord(i) {
+  const w = data.words[i];
+  const say = w.say != null ? `<button data-act="say">${ICON_SOUND}발음 듣기</button>`
+            : (canSpeak() ? `<button data-act="tts">${ICON_SOUND}발음 듣기</button>` : '');
+  const chips = (arr, cls = '') => arr && arr.length ? `<div class="chips ${cls}">${arr.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : '';
+  $('sheet').innerHTML = `
+    <div class="wt"><div><h2 id="sWord">${esc(w.w)}</h2><div class="ipa">${w.ipa ? esc(w.ipa) + ' · ' : ''}[${esc(w.ko)}]</div></div>
+      <button class="close" data-act="close" aria-label="닫기">✕</button></div>
+    <div class="mean"><small>${esc(w.pos)}</small>${esc(w.mean)}</div>
+    <div class="sbtns">${say}<button data-act="ctx">${ICON_BOOK}본문에서 듣기</button></div>
+    <div class="box"><h3>어원 · 단어의 뿌리</h3><p>${esc(w.ety)}</p></div>
+    ${w.ex ? `<div class="box"><h3>예문</h3><ul class="ex">${w.ex.map(([en, ko]) => `<li>${esc(en)}<span>${esc(ko)}</span></li>`).join('')}</ul></div>` : ''}
+    ${w.syn ? `<div class="box"><h3>비슷한 말</h3>${chips(w.syn)}</div>` : ''}
+    ${w.ant ? `<div class="box"><h3>반대말</h3>${chips(w.ant, 'ant')}</div>` : ''}
+    ${w.rel ? `<div class="box"><h3>같은 뿌리 · 관련 단어</h3>${chips(w.rel)}</div>` : ''}
+    <p class="sub" style="font-size:13px;text-align:center">${pageOf(w.seg) + 1}장에 나와요</p>`;
+  $('sheet').dataset.w = i;
+  $('sheetBg').hidden = false;
+}
+function closeSheet() { $('sheetBg').hidden = true; }
+$('sheetBg').addEventListener('click', (e) => {
+  if (e.target === $('sheetBg')) { stopAll(); return closeSheet(); }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const w = data.words[+$('sheet').dataset.w];
+  if (b.dataset.act === 'close') { stopAll(); closeSheet(); }
+  else if (b.dataset.act === 'say') { const s = w.say; playRange(Math.max(0, segS(s) - 0.1), segE(s) + 0.25); }
+  else if (b.dataset.act === 'ctx') { const s = w.seg; playRange(Math.max(0, segS(s) - 0.15), segE(s) + 0.3); }
+  else if (b.dataset.act === 'tts') {
+    try { stopAll(); const u = new SpeechSynthesisUtterance(w.w); u.lang = 'en-US'; u.rate = 0.8; speechSynthesis.speak(u); } catch {}
+  }
+});
+
+/* ===================== 기타 ===================== */
+function setStatus(msg, err) { $('status').textContent = msg; $('status').className = 'status' + (err ? ' err' : ''); }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && data && (phase === 'listen' || phase === 'turn')) { stopAll(); setPhase('paused'); }
+});
+
+renderSpeeds(); renderSwitches();
+route();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('../sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

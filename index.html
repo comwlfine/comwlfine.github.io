@@ -103,7 +103,7 @@ h1 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 400; font-s
 const ITEMS = [
   { key: 'listen',  name: 'LC', href: 'listening/', ready: true,
     icon: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>' },
-  { key: 'book',    name: 'Into Reading', href: 'book/', ready: false,
+  { key: 'book',    name: 'Into Reading', href: 'book/', ready: true,
     icon: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M19 19v2H6"/>' },
   { key: 'grammar', name: 'GUM', href: 'grammar/', ready: false,
     icon: '<path d="M5 19l5-14 5 14M7 14h6"/><path d="M17 12h4M19 10v4"/>' },
@@ -119,6 +119,15 @@ function lastListening() {
   } catch { return '듣기 숙제 · QR로 단원 열기'; }
 }
 
+// Into Reading 카드 아래에 마지막으로 연 과를 보여 준다 (Into Reading 화면이 저장한 값).
+function lastBook() {
+  try {
+    const last = JSON.parse(localStorage.getItem('ir_last') || 'null');
+    if (!last) return '따라 읽기 · 단어';
+    return `이어 하기 · ${String(last.book).replace(/^g(\d)(\d)$/i, 'G$1.$2')} · ${last.n}과`;
+  } catch { return '따라 읽기 · 단어'; }
+}
+
 const svg = (inner) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const arrow = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
@@ -126,7 +135,7 @@ const arrow = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentCo
 const menu = document.getElementById('menu');
 menu.style.cssText = 'display:flex;flex-direction:column;gap:16px';
 for (const it of ITEMS) {
-  const desc = it.key === 'listen' ? lastListening() : '';
+  const desc = it.key === 'listen' ? lastListening() : it.key === 'book' ? lastBook() : '';
   const a = document.createElement('a');
   a.className = `card ${it.key}`;
   if (it.ready) a.href = it.href;
