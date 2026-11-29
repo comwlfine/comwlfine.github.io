@@ -70,7 +70,8 @@ h1 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 400; font-s
 .card .ico { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; }
 .card .ico svg { width: 34px; height: 34px; }
 .card .txt { flex: 1; min-width: 0; }
-.card .name { font-family: var(--font-display); font-size: 32px; line-height: 1.1; }
+.card .name { display: block; font-family: var(--font-display); font-size: 32px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .name.long { font-size: 26px; }
 .card .desc { margin-top: 4px; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card .go { flex: none; width: 28px; height: 28px; opacity: .6; }
 
@@ -100,11 +101,11 @@ h1 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 400; font-s
 <script>
 // 숙제 메뉴. 새 숙제 화면을 만들면 여기에 한 줄 추가하고 ready: true 로 바꾸면 된다.
 const ITEMS = [
-  { key: 'listen',  name: '리스닝', href: 'listening/', ready: true,
+  { key: 'listen',  name: 'LC', href: 'listening/', ready: true,
     icon: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>' },
-  { key: 'book',    name: '교재',   href: 'book/',      ready: false,
+  { key: 'book',    name: 'Into Reading', href: 'book/', ready: false,
     icon: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M19 19v2H6"/>' },
-  { key: 'grammar', name: '그래머', href: 'grammar/',   ready: false,
+  { key: 'grammar', name: 'GUM', href: 'grammar/', ready: false,
     icon: '<path d="M5 19l5-14 5 14M7 14h6"/><path d="M17 12h4M19 10v4"/>' },
 ];
 
@@ -132,7 +133,7 @@ for (const it of ITEMS) {
   else { a.setAttribute('aria-disabled', 'true'); a.setAttribute('role', 'link'); }
   a.innerHTML =
     `<span class="ico">${svg(it.icon)}</span>` +
-    `<span class="txt"><span class="name">${it.name}</span>${desc ? `<span class="desc">${desc}</span>` : ''}</span>` +
+    `<span class="txt"><span class="name${it.name.length > 8 ? ' long' : ''}">${it.name}</span>${desc ? `<span class="desc">${desc}</span>` : ''}</span>` +
     (it.ready ? arrow : '<span class="soon">준비 중</span>');
   menu.appendChild(a);
 }
