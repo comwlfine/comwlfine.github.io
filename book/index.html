@@ -457,7 +457,8 @@ function audioUrl(track) {
   // 미리보기(이 PC)에서만: ?audio=local 이면 시험용 서버의 mp3를 쓴다 (미리보기 창은 구글 드라이브를 막음)
   const q = new URLSearchParams(location.search);
   if (q.get('audio') === 'local' && location.hostname === 'localhost') return `${location.origin}/track${String(track.n).padStart(2, '0')}.mp3`;
-  return `https://drive.usercontent.google.com/download?id=${track.id}&export=download`;
+  // 구글 드라이브는 다른 사이트 안에서 오는 요청을 403으로 막아서, Cloudflare 워커가 대신 받아 넘겨준다.
+  return `https://naver-qr.piwldud.workers.dev/audio?id=${track.id}`;
 }
 
 /* ===================== 상태 ===================== */
