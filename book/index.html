@@ -561,6 +561,7 @@ function stopAll() {
   stopAt = null; onStop = null;
   if (!audio.paused) audio.pause();
   if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch {}
+  if (window.AndroidTTS) try { AndroidTTS.stop(); } catch {}
 }
 
 /* ===================== 따라 읽기 ===================== */
@@ -733,7 +734,16 @@ function renderWords() {
 }
 $('pWords').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (b) openWord(+b.dataset.w); });
 
-const canSpeak = () => 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
+// 아이 앱(WebView)에는 speechSynthesis가 없어서, 앱이 넣어 주는 AndroidTTS(폰의 구글 음성)를 먼저 쓴다.
+const canSpeak = () => !!window.AndroidTTS || ('speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function');
+function speakWord(text) {
+  stopAll();
+  if (window.AndroidTTS) {
+    try { if (AndroidTTS.speak(text, 0.8)) return; } catch {}
+    return setStatus('폰의 음성 읽기가 아직 준비되지 않았어요. 잠시 뒤 다시 눌러 주세요.', true);
+  }
+  try { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.8; speechSynthesis.speak(u); } catch {}
+}
 function openWord(i) {
   const w = data.words[i];
   const say = w.say != null ? `<button data-act="say">${ICON_SOUND}발음 듣기</button>`
@@ -762,7 +772,7 @@ $('sheetBg').addEventListener('click', (e) => {
   else if (b.dataset.act === 'say') { const s = w.say; playRange(Math.max(0, segS(s) - 0.1), segE(s) + 0.25); }
   else if (b.dataset.act === 'ctx') { const s = w.seg; playRange(Math.max(0, segS(s) - 0.15), segE(s) + 0.3); }
   else if (b.dataset.act === 'tts') {
-    try { stopAll(); const u = new SpeechSynthesisUtterance(w.w); u.lang = 'en-US'; u.rate = 0.8; speechSynthesis.speak(u); } catch {}
+    speakWord(w.w);
   }
 });
 
