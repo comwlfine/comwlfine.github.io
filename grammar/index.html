@@ -152,6 +152,8 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 3
 .read p { font-size: 17px; line-height: 1.7; }
 .listen-btn { align-self: flex-start; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--accent); color: #fff; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
 .listen-btn svg { width: 20px; height: 20px; }
+.listen-btn.playing { background: var(--warn); }
+.spk.playing { background: var(--warn); color: #fff; }
 .fact { padding: 10px 12px; border-radius: 14px; background: var(--accent-soft); }
 .talk { padding-left: 20px; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 17px; }
 
@@ -272,24 +274,83 @@ const md = (s) => esc(s)
 // 소리로 읽을 글: 꾸밈 기호·이모지·한글 빼기
 const plain = (s) => String(s).replace(/\*/g, '').replace(/[\u{1F300}-\u{1FAFF}☀-➿️]/gu, '').replace(/[가-힣]+/g, '').replace(/\s+/g, ' ').trim();
 const ICON_SOUND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
+const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 const ICON_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const spk = (text, label) => `<button class="spk" data-speak="${esc(plain(text))}" aria-label="${esc(label || '듣기')}">${ICON_SOUND}</button>`;
 const krBtn = () => '<button class="kr-btn" data-kr aria-expanded="false">한국어</button>';
 
-/* ===================== 소리 (아이 앱은 AndroidTTS, 브라우저는 speechSynthesis) ===================== */
+/* ===================== 소리 (아이 앱은 AndroidTTS, 브라우저는 speechSynthesis) =====================
+ * 소리 버튼은 한 번 누르면 읽고, 읽는 중에 다시 누르면 멈춘다(버튼 모양도 ■ Stop으로 바뀜).
+ * 아이 앱의 AndroidTTS는 한 번에 200글자까지만 읽고 끝났는지 알려 주지 않아서,
+ * 문장 단위로 나눠 하나씩 읽는다. 앱에 isSpeaking()이 있으면 그걸로, 없으면 글 길이로 시간을 어림한다.
+ */
+const RATE = 0.85;
+let playing = null;   // { btn, timer }
+let tok = 0;          // 멈춤·새 재생 때마다 올려서 이전 재생의 남은 예약을 무효로
+function setBtn(btn, on) {
+  if (!btn || !btn.isConnected) return;
+  btn.classList.toggle('playing', on);
+  btn.setAttribute('aria-pressed', String(on));
+  if (btn.classList.contains('listen-btn')) btn.innerHTML = on ? `${ICON_STOP}Stop` : `${ICON_SOUND}Listen`;
+  else btn.innerHTML = on ? ICON_STOP : ICON_SOUND;
+}
 function stopSpeak() {
+  tok++;
+  if (playing) { clearTimeout(playing.timer); setBtn(playing.btn, false); playing = null; }
   if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch {}
   if (window.AndroidTTS) try { AndroidTTS.stop(); } catch {}
 }
-function speak(text, rate = 0.85) {
-  stopSpeak();
-  if (!text) return;
-  if (window.AndroidTTS) {
-    try { if (AndroidTTS.speak(text, rate)) return; } catch {}
-    return setStatus('폰의 음성 읽기가 아직 준비되지 않았어요. 잠시 뒤 다시 눌러 주세요.', true);
+function chunks(text) {
+  const out = [];
+  for (let s of String(text).match(/[^.!?]+[.!?]+["”’)]*\s*|[^.!?]+$/g) || []) {
+    s = s.trim();
+    while (s.length > 190) {             // 아주 긴 문장은 쉼표나 띄어쓰기에서 자르기
+      let cut = s.lastIndexOf(', ', 190); if (cut < 60) cut = s.lastIndexOf(' ', 190); if (cut < 60) cut = 190;
+      out.push(s.slice(0, cut + 1).trim()); s = s.slice(cut + 1).trim();
+    }
+    if (s) out.push(s);
   }
-  if (!('speechSynthesis' in window)) return setStatus('이 기기에서는 소리 읽기를 쓸 수 없어요.', true);
-  try { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = rate; speechSynthesis.speak(u); } catch {}
+  return out;
+}
+function toggleSpeak(btn) {
+  const was = playing && playing.btn === btn;
+  stopSpeak();
+  if (was) return;                       // 읽는 중에 다시 누름 = 멈춤
+  const parts = chunks(btn.dataset.speak || '');
+  if (!parts.length) return;
+  const my = ++tok;
+  playing = { btn, timer: 0 }; setBtn(btn, true);
+  const done = () => { if (my !== tok) return; setBtn(btn, false); playing = null; };
+
+  if (window.AndroidTTS) {
+    const A = window.AndroidTTS, canPoll = typeof A.isSpeaking === 'function';
+    let i = 0;
+    const next = () => {
+      if (my !== tok) return;
+      if (i >= parts.length) return done();
+      const s = parts[i++];
+      let ok = false; try { ok = A.speak(s, RATE); } catch {}
+      if (!ok) { done(); return setStatus('폰의 음성 읽기가 아직 준비되지 않았어요. 잠시 뒤 다시 눌러 주세요.', true); }
+      if (canPoll) {
+        const t0 = Date.now();
+        const poll = () => {
+          if (my !== tok) return;
+          let sp = false; try { sp = A.isSpeaking(); } catch {}
+          if (!sp && Date.now() - t0 > 400) next(); else playing.timer = setTimeout(poll, 150);
+        };
+        playing.timer = setTimeout(poll, 200);
+      } else {
+        playing.timer = setTimeout(next, (s.length * 0.1 / RATE + 0.5) * 1000);
+      }
+    };
+    return next();
+  }
+  if (!('speechSynthesis' in window)) { done(); return setStatus('이 기기에서는 소리 읽기를 쓸 수 없어요.', true); }
+  parts.forEach((s, k) => {
+    const u = new SpeechSynthesisUtterance(s); u.lang = 'en-US'; u.rate = RATE;
+    if (k === parts.length - 1) { u.onend = done; u.onerror = done; }
+    speechSynthesis.speak(u);
+  });
 }
 
 /* ===================== 레슨 목록 ===================== */
@@ -410,7 +471,7 @@ function renderDone() {
 
 $('lesson').addEventListener('click', (e) => {
   const t = e.target;
-  const sp = t.closest('[data-speak]'); if (sp) return speak(sp.dataset.speak);
+  const sp = t.closest('[data-speak]'); if (sp) return toggleSpeak(sp);
   const kr = t.closest('[data-kr]');
   if (kr) { const c = kr.closest('.card'); const on = !c.classList.contains('kr-on'); c.classList.toggle('kr-on', on); kr.setAttribute('aria-expanded', String(on)); return; }
   const rv = t.closest('[data-reveal]');
@@ -452,7 +513,7 @@ $('sheetBg').addEventListener('click', (e) => {
   if (e.target === $('sheetBg')) { stopSpeak(); return closeSheet(); }
   const t = e.target;
   if (t.closest('[data-act="close"]')) { stopSpeak(); return closeSheet(); }
-  const sp = t.closest('[data-speak]'); if (sp) return speak(sp.dataset.speak);
+  const sp = t.closest('[data-speak]'); if (sp) return toggleSpeak(sp);
   const kr = t.closest('[data-kr]');
   if (kr) { const c = kr.closest('.box'); const on = !c.classList.contains('kr-on'); c.classList.toggle('kr-on', on); kr.setAttribute('aria-expanded', String(on)); return; }
   const k = t.closest('[data-key]'); if (k) pinKey(k.dataset.key);
