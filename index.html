@@ -105,7 +105,7 @@ const ITEMS = [
     icon: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>' },
   { key: 'book',    name: 'Into Reading', href: 'book/', ready: true,
     icon: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M19 19v2H6"/>' },
-  { key: 'grammar', name: 'GUM', href: 'grammar/', ready: false,
+  { key: 'grammar', name: 'GUM', href: 'grammar/', ready: true,
     icon: '<path d="M5 19l5-14 5 14M7 14h6"/><path d="M17 12h4M19 10v4"/>' },
 ];
 
@@ -128,6 +128,14 @@ function lastBook() {
   } catch { return '따라 읽기 · 단어'; }
 }
 
+// GUM 카드 아래에 마지막으로 연 레슨을 보여 준다 (GUM 화면이 저장한 값).
+function lastGrammar() {
+  try {
+    const n = JSON.parse(localStorage.getItem('gum_last') || 'null');
+    return n ? `이어 하기 · Lesson ${n}` : '그래머 · 단어 · 읽기';
+  } catch { return '그래머 · 단어 · 읽기'; }
+}
+
 const svg = (inner) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const arrow = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
@@ -135,7 +143,7 @@ const arrow = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentCo
 const menu = document.getElementById('menu');
 menu.style.cssText = 'display:flex;flex-direction:column;gap:16px';
 for (const it of ITEMS) {
-  const desc = it.key === 'listen' ? lastListening() : it.key === 'book' ? lastBook() : '';
+  const desc = it.key === 'listen' ? lastListening() : it.key === 'book' ? lastBook() : it.key === 'grammar' ? lastGrammar() : '';
   const a = document.createElement('a');
   a.className = `card ${it.key}`;
   if (it.ready) a.href = it.href;
