@@ -285,12 +285,13 @@ select { height: 40px; border-radius: 10px; border: 2px solid var(--line); backg
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sWord"></div>
 </div>
 
+<script src="data-g41.js"></script>
 <script>
 'use strict';
 /* ===================== 교재 데이터 =====================
  * 음원: 구글 드라이브(다른 분 소유, 링크 공유) 파일 ID.
  * 저작권 때문에 본문 글은 넣지 않는다. 시간표·단어·제가 쓴 뜻과 예문만 넣는다.
- * 새 권(G4.2 등)은 BOOKS에 한 덩어리 추가. 과별 시간표는 TIMING에 추가.
+ * 새 권(G4.2 등)은 BOOKS에 한 덩어리 추가. 과별 시간표·단어는 data-g41.js(자동 생성)에 있다.
  */
 const BOOKS = [
   { key: 'g41', name: 'G4.1', tracks: [
@@ -331,106 +332,7 @@ const BOOKS = [
  * gloss : 쪽 아래 단어 설명을 읽는 구간 [처음, 끝] 문장 번호
  * paras : 문단이 시작하는 문장 번호 (본문 의미로 정함)
  */
-const TIMING = {
-  'g41-11': {
-    segs: [2.03,3.65,4.9,6.29,7.34,9.95,14.01,18.84,19.78,27.07,28.07,32.59,33.79,37.8,38.75,46.64,48.66,50.71,51.73,55.15,56.07,61.64,62.57,63.4,64.14,68.65,69.53,72.11,73.56,74.19,75.21,80.04,81.12,81.57,82.56,91.14,92.18,94.69,95.56,97.73,98.65,100.82,101.81,105.57,106.42,108.29,109.2,112.38,113.11,115.1,116.29,121.8,122.79,127.6,128.31,134.51,138.61,143.45,144.31,147.74,148.76,150.71,151.83,154.7,155.43,158.09,158.94,159.44,160.56,161.04,162.02,163.37,164.71,165.41,166.34,167.62,168.44,171.09,172.43,175.13,176.18,179.09,180.3,188.13,189.01,189.56,190.57,194.07,195.05,204.47,206.45,206.9,208.17,208.66,209.81,210.32,211.72,212.11,213.12,213.8,214.77,215.92,217.29,217.76,218.85,219.45,220.36,220.96,222.58,223.18,224.33,228.19,232.23,236.32,237.41,238.49,239.47,242.96,244,248.58,249.69,255.54,256.72,258.4,259.41,264.69,265.88,269.42,270.47,275.21,276.3,279.92,281.63,282.37,283.54,286.82,287.86,290.43,291.81,295.65,296.53,302.69,303.85,306.42,307.64,311.71,313.01,316.53,317.81,322.47,324.23,331.18,332.45,337.46,338.7,345.24,346.35,348.01,348.86,350.27,351.42,355.07,355.77,359.12,363.22,366.85,368.15,374.02,375.13,379.31,380.42,382.89,384,388.65,389.65,391.71,392.79,398.2,398.92,407.12,408.08,409.27,410.31,411.23,412.09,414.38,415.47,417.24,418.02,419.09,419.85,424.82,426.37,426.92,427.72,428.29,429.12,431.32,432.85,433.3,434.63,439.13,443.08,453.51,454.81,455.58,456.34,457.26,458.05,460.23,462,462.6,463.66,467.78,471.79,473.05,474.14,478.77,479.77,483.73,485.14,487.04,488.58,490.83,491.55,494.72,495.7,499.58,500.74,504.12,505.29,508.57,509.48,511.2,512.17,516.81,517.72,520.55,521.52,526.53,527.79,531.18,532.18,535.83,536.63,538.14,539.48,545.2,546.25,551.17,552.1,554.91,556.06,558.19,559.22,571,572.91,573.61,574.63,578.56,582.62,587.27,588.28,591.32,592.34,597.42,598.58,600.93,601.98,604.13,605.32,611.52,612.63,615.55,617.46,621.89,622.85,630.81,631.97,636.64,637.49,638.82,639.7,643.96,645.72,646.27,647.04,647.85,648.98,654.28,656.08,656.84,657.96,662.41,666.47,672.54,673.39,675.06,675.98,678.57,679.45,682.15,682.98,684.26,685.32,691.58,692.91,698.11,699.06,701.18,702.78,707.19,708.44,712.87,714.08,718.93,719.97,720.87,721.58,722.59,723.53,728.6,729.54,730.93,731.73,733.45,734.3,735.69,736.56,742.76,743.93,750.32,751.1,752.79,753.9,755.55,756.3,757.25,758.18,764.86,766.89,767.64,768.87,774.78,778.88,781.27,782.01,784.09,784.98,792.38,793.49,798.11,798.92,801.61,802.7,809.95,811.38,821.26,822.07,831.17,832.81,834.99,835.87,841.41,842.37,845.49,846.9,847.46,848.53,851.64,855.78,861.69,862.74,868.76,869.76,870.92,872.06,876.59,877.33,879.42,880.48,882.56,883.87,888.02,889.07,891.77,892.98,896.46,897.67,904.67,905.89,911.12,912.24,914.83,915.79,921.19,925.18,929.59,930.54,932.72,933.64,937.41,938.5,940.89,941.62,946.47,947.67,951.07,952.06,956.57,957.56,961.67],
-    pages: [2, 27, 55, 81, 100, 106, 129, 146, 171, 184, 197],
-    gloss: [[45, 55], [96, 100], [105, 106], [128, 129], [142, 146], [170, 171], [183, 184]],
-    paras: [0, 3, 8, 14, 16, 21, 28, 33, 41, 56, 66, 69, 75, 82, 83, 88, 91, 101, 102, 107, 110, 111, 114, 123, 125, 130, 137, 147, 154, 155, 167, 172, 178, 180, 185, 188, 191, 194, 198, 200, 203],
-    /* 단어: kind core=교재 핵심 단어, native=오지브웨 말(각주), extra=더 알아두면 좋은 단어
-     * seg=본문에서 나오는 문장, say=성우가 단어만 읽는 부분(있을 때) */
-    words: [
-      { w: 'absurd', kind: 'core', ipa: '/əbˈsɜːrd/', ko: '업써드', pos: '형용사', mean: '터무니없는, 말도 안 되게 우스운', seg: 28, say: 54,
-        ety: '라틴어 absurdus(음이 안 맞는, 엉뚱한)에서 왔어요. ab-(벗어난) + surdus(귀가 먹은, 둔한).',
-        ex: [['It is absurd to wear a coat in the swimming pool.', '수영장에서 코트를 입는 건 말도 안 돼.'], ['The clown made an absurd face.', '광대가 우스꽝스러운 표정을 지었어.']],
-        syn: ['silly', 'ridiculous', 'foolish'], ant: ['sensible', 'reasonable'], rel: ['absurdity (터무니없음)'] },
-      { w: 'taunt', kind: 'core', ipa: '/tɔːnt/', ko: '톤트', pos: '명사·동사', mean: '놀림, 약 올리는 말 / 놀리다', seg: 94, say: 99,
-        ety: '500년쯤 전에 생긴 말이에요. 프랑스어 tant pour tant(똑같이 되갚기)에서 왔다는 설이 있어요.',
-        ex: [['He ignored his friend\'s taunts.', '그는 친구의 놀림을 못 들은 척했어.'], ['Don\'t taunt your little brother.', '동생을 약 올리지 마.']],
-        syn: ['tease', 'mock'], ant: ['praise', 'compliment'], rel: ['taunting (약 올리는)'] },
-      { w: 'forfeit', kind: 'core', ipa: '/ˈfɔːrfɪt/', ko: '포r핏', pos: '동사', mean: '(규칙을 어겨서) 잃다, 기권하다', seg: 101, say: 105,
-        ety: '옛 프랑스어 forfait(잘못, 반칙)에서 왔어요. 라틴어 foris(밖) + facere(하다) → 규칙 밖의 일을 해서 잃는 것.',
-        ex: [['If you cheat, you forfeit the game.', '반칙하면 경기를 잃게 돼.'], ['Only four players came, so the team had to forfeit.', '선수가 넷만 와서 그 팀은 기권해야 했어.']],
-        syn: ['lose', 'give up', 'surrender'], ant: ['win', 'keep', 'gain'], rel: ['forfeiture (몰수)'] },
-      { w: 'despised', kind: 'core', ipa: '/dɪˈspaɪzd/', ko: '디스파이즈드', pos: '동사(과거)', mean: '몹시 싫어했다, 경멸했다 (despise)', seg: 124, say: 128,
-        ety: '라틴어 despicere(내려다보다)에서 왔어요. de-(아래로) + specere(보다).',
-        ex: [['I despise cleaning my room.', '나는 방 청소가 정말 싫어.'], ['Most cats despise getting wet.', '고양이들은 대부분 젖는 걸 아주 싫어해.']],
-        syn: ['hated', 'disliked', 'loathed'], ant: ['loved', 'admired', 'adored'], rel: ['spectator (구경꾼)', 'inspect (살펴보다)', '→ spec = 보다'] },
-      { w: 'ferocious', kind: 'core', ipa: '/fəˈroʊʃəs/', ko: '퍼로우셔스', pos: '형용사', mean: '사나운, 흉포한', seg: 138, say: 145,
-        ety: '라틴어 ferox(사나운)에서 왔어요. ferus(야생의)가 뿌리예요.',
-        ex: [['A ferocious lion roared at the hunters.', '사나운 사자가 사냥꾼들에게 으르렁거렸어.'], ['The storm was ferocious last night.', '어젯밤 폭풍은 아주 거셌어.']],
-        syn: ['fierce', 'savage', 'wild'], ant: ['gentle', 'tame', 'mild'], rel: ['fierce (사나운, 같은 뿌리)', 'feral (야생으로 돌아간)'] },
-      { w: 'elaborately', kind: 'core', ipa: '/ɪˈlæbərətli/', ko: '일래버럿리', pos: '부사', mean: '공들여, 정교하게', seg: 157, say: 170,
-        ety: '라틴어 elaborare(힘들여 만들어 내다)에서 왔어요. e-(밖으로) + labor(일).',
-        ex: [['The cake was elaborately decorated with flowers.', '케이크가 꽃으로 공들여 장식되어 있었어.'], ['She elaborately planned the birthday party.', '그녀는 생일 파티를 아주 꼼꼼하게 계획했어.']],
-        syn: ['carefully', 'intricately', 'in detail'], ant: ['simply', 'plainly'], rel: ['elaborate (정교한)', 'labor (노동)', 'laboratory (실험실)'] },
-      { w: 'coveted', kind: 'core', ipa: '/ˈkʌvɪtɪd/', ko: '커비티드', pos: '동사(과거)', mean: '(남의 것을) 몹시 탐냈다 (covet)', seg: 174, say: 183,
-        ety: '옛 프랑스어 coveitier에서 왔고, 라틴어 cupere(몹시 바라다)가 뿌리예요.',
-        ex: [['He coveted his friend\'s new bike.', '그는 친구의 새 자전거를 몹시 갖고 싶어 했어.'], ['Every runner covets the gold medal.', '모든 달리기 선수는 금메달을 탐내.']],
-        syn: ['desired', 'craved', 'wanted'], ant: ['rejected', 'ignored'], rel: ['Cupid (사랑의 신 큐피드, 같은 뿌리)'] },
-
-      { w: "eya'", kind: 'native', ipa: '', ko: '에야', pos: '오지브웨 말', mean: '응, 예 (yes)', seg: 33, say: 46,
-        ety: '북아메리카 원주민 오지브웨족의 말이에요. 주인공 Omakayas가 오지브웨족 소녀예요.' },
-      { w: 'asineeg', kind: 'native', ipa: '', ko: '아시닉', pos: '오지브웨 말', mean: '돌무더기 (돌 여러 개)', seg: 36, say: 49,
-        ety: 'asin(돌)의 여럿을 나타내는 말이에요.' },
-      { w: 'asin', kind: 'native', ipa: '', ko: '아신', pos: '오지브웨 말', mean: '돌 (stone)', seg: 41, say: 52,
-        ety: '오지브웨 말로 "돌". Omakayas는 조용히 있으려고 자기가 돌이라고 생각해요.' },
-      { w: 'gego', kind: 'native', ipa: '', ko: '게고', pos: '오지브웨 말', mean: '하지 마! 그만해!', seg: 91, say: 97,
-        ety: '누군가를 말릴 때 외치는 말이에요.' },
-      { w: 'makakun', kind: 'native', ipa: '', ko: '마카쿤', pos: '오지브웨 말', mean: '자작나무 껍질로 만든 그릇들', seg: 135, say: 143,
-        ety: '자작나무 껍질을 접고 나무껍질 실로 꿰매 만든 그릇이에요.' },
-
-      { w: 'intensity', kind: 'extra', ipa: '/ɪnˈtensəti/', ko: '인텐서티', pos: '명사', mean: '강렬함, 세기', seg: 26,
-        ety: '라틴어 intendere(팽팽하게 당기다)에서 왔어요. in + tendere(늘이다).',
-        ex: [['The sun shone with great intensity.', '햇빛이 아주 강렬하게 내리쬐었어.'], ['She stared at the puzzle with intensity.', '그녀는 퍼즐을 뚫어지게 쳐다봤어.']],
-        syn: ['strength', 'force', 'power'], ant: ['weakness', 'calmness'], rel: ['intense (강렬한)', 'tense (긴장한)', 'extend (늘리다)'] },
-      { w: 'deranged', kind: 'extra', ipa: '/dɪˈreɪndʒd/', ko: '디레인지드', pos: '형용사', mean: '미친 듯한, 정신 나간', seg: 27,
-        ety: '프랑스어 déranger(흐트러뜨리다)에서 왔어요. dé-(벗어나) + rang(줄, 순서) → 질서가 무너진.',
-        ex: [['The villain let out a deranged laugh.', '악당이 미친 듯이 웃었어.'], ['We made deranged faces for the funny photo.', '우리는 웃긴 사진을 찍으려고 괴상한 표정을 지었어.']],
-        syn: ['crazy', 'wild', 'mad'], ant: ['calm', 'sane', 'normal'], rel: ['arrange (정리하다)', 'range (범위)', '→ rang = 줄'] },
-      { w: 'triumphantly', kind: 'extra', ipa: '/traɪˈʌmfəntli/', ko: '트라이엄펀틀리', pos: '부사', mean: '의기양양하게, 이겼다는 듯이', seg: 77,
-        ety: '라틴어 triumphus(개선 행진)에서 왔어요. 옛 로마에서 전쟁에 이긴 장군이 벌이던 행진이에요.',
-        ex: [['He held up the trophy triumphantly.', '그는 의기양양하게 트로피를 들어 올렸어.'], ['She smiled triumphantly after solving the riddle.', '수수께끼를 풀고 그녀는 뿌듯하게 웃었어.']],
-        syn: ['victoriously', 'proudly'], ant: ['sadly', 'gloomily'], rel: ['triumph (승리)'] },
-      { w: 'endurance', kind: 'extra', ipa: '/ɪnˈdʊrəns/', ko: '인두어런스', pos: '명사', mean: '참을성, 견디는 힘', seg: 86,
-        ety: '라틴어 indurare(단단하게 하다)에서 왔어요. in + durus(단단한).',
-        ex: [['Running a marathon takes endurance.', '마라톤을 뛰려면 지구력이 필요해.'], ['Her endurance helped her finish the long hike.', '참을성 덕분에 그녀는 긴 산행을 끝까지 해냈어.']],
-        syn: ['patience', 'stamina', 'persistence'], ant: ['weakness', 'impatience'], rel: ['endure (견디다)', 'durable (튼튼한)', 'during (~동안)'] },
-      { w: 'mischief', kind: 'extra', ipa: '/ˈmɪstʃɪf/', ko: '미스치프', pos: '명사', mean: '장난, 못된 짓', seg: 87,
-        ety: '옛 프랑스어 meschief(불행)에서 왔어요. mes-(나쁘게) + chief(끝) → 일이 나쁘게 끝남.',
-        ex: [['The puppy is always getting into mischief.', '강아지는 늘 말썽을 피워.'], ['The twins were planning some mischief.', '쌍둥이가 무슨 장난을 꾸미고 있었어.']],
-        syn: ['trouble', 'naughtiness', 'pranks'], ant: ['good behavior', 'obedience'], rel: ['mischievous (장난꾸러기의)'] },
-      { w: 'scorch', kind: 'extra', ipa: '/skɔːrtʃ/', ko: '스코r치', pos: '동사', mean: '그슬리다, 살짝 태우다', seg: 89,
-        ety: '어디서 왔는지 확실하지 않아요. 옛 북유럽 말 "쪼그라들다"와 관련 있다는 설이 있어요.',
-        ex: [['Be careful not to scorch the toast.', '토스트를 태우지 않게 조심해.'], ['The hot sun scorched the grass.', '뜨거운 햇볕에 풀이 누렇게 탔어.']],
-        syn: ['burn', 'singe', 'sear'], ant: ['cool', 'freeze'], rel: ['scorching (타는 듯이 더운)'] },
-      { w: 'discipline', kind: 'extra', ipa: '/ˈdɪsəplɪn/', ko: '디서플린', pos: '명사', mean: '자제력, 스스로 참는 힘, 규율', seg: 95,
-        ety: '라틴어 disciplina(가르침)에서 왔어요. discipulus(제자, 학생)가 뿌리예요.',
-        ex: [['It takes discipline to practice piano every day.', '매일 피아노를 연습하려면 자제력이 필요해.'], ['The soldiers marched with great discipline.', '군인들은 질서 있게 행진했어.']],
-        syn: ['self-control', 'order'], ant: ['disorder', 'chaos'], rel: ['disciple (제자)'] },
-      { w: 'unnerved', kind: 'extra', ipa: '/ʌnˈnɜːrvd/', ko: '언너r브드', pos: '형용사·동사(과거)', mean: '겁먹은, 불안해진', seg: 109,
-        ety: 'un-(빼앗다) + nerve(용기, 힘). nerve는 라틴어 nervus(힘줄)에서 왔어요.',
-        ex: [['The strange noise unnerved me.', '이상한 소리에 나는 겁이 났어.'], ['He was unnerved by the barking dog.', '짖는 개 때문에 그는 불안해졌어.']],
-        syn: ['scared', 'shaken', 'upset'], ant: ['calm', 'confident', 'brave'], rel: ['nerve (용기)', 'nervous (긴장한)'] },
-      { w: 'warily', kind: 'extra', ipa: '/ˈwerəli/', ko: '웨어럴리', pos: '부사', mean: '조심스럽게, 경계하며', seg: 141,
-        ety: '옛 영어 wær(조심하는)에서 왔어요.',
-        ex: [['The cat looked warily at the new dog.', '고양이가 새로 온 개를 경계하며 쳐다봤어.'], ['We walked warily across the ice.', '우리는 얼음 위를 조심조심 걸었어.']],
-        syn: ['carefully', 'cautiously'], ant: ['carelessly', 'boldly'], rel: ['aware (알고 있는)', 'beware (조심해)', '→ 같은 뿌리'] },
-      { w: 'serene', kind: 'extra', ipa: '/səˈriːn/', ko: '서린', pos: '형용사', mean: '고요한, 평온한', seg: 177,
-        ety: '라틴어 serenus(맑은, 구름 없는 하늘)에서 왔어요.',
-        ex: [['The lake was serene in the early morning.', '이른 아침 호수는 고요했어.'], ['Grandma always looks serene.', '할머니는 늘 평온해 보이셔.']],
-        syn: ['calm', 'peaceful', 'quiet'], ant: ['noisy', 'upset', 'stormy'], rel: ['serenity (평온)'] },
-      { w: 'longingly', kind: 'extra', ipa: '/ˈlɔːŋɪŋli/', ko: '롱잉리', pos: '부사', mean: '간절히 바라며, 애타게', seg: 185,
-        ety: '옛 영어 langian(길어지다 → 오래 그리워하다)에서 왔어요.',
-        ex: [['The dog looked longingly at my sandwich.', '개가 내 샌드위치를 애타게 쳐다봤어.'], ['She gazed longingly at the snow outside.', '그녀는 밖의 눈을 간절한 눈으로 바라봤어.']],
-        syn: ['wistfully', 'eagerly'], ant: ['indifferently'], rel: ['long for (~을 몹시 바라다)', 'longing (갈망)'] },
-      { w: 'temptation', kind: 'extra', ipa: '/tempˈteɪʃən/', ko: '템테이션', pos: '명사', mean: '유혹, 하고 싶은 마음', seg: 189,
-        ety: '라틴어 temptare(건드려 보다, 시험해 보다)에서 왔어요.',
-        ex: [['I fought the temptation to eat another cookie.', '쿠키를 하나 더 먹고 싶은 마음을 꾹 참았어.'], ['Video games are a big temptation before homework.', '숙제 전에는 게임이 큰 유혹이야.']],
-        syn: ['urge', 'desire', 'pull'], ant: ['dislike', 'disinterest'], rel: ['tempt (유혹하다)', 'attempt (시도하다)'] },
-    ],
-  },
-};
+const TIMING = window.IR_TIMING || {};   // data-g41.js (과별 시간표·단어)
 
 /* ===================== 저장 (localStorage, ir_ 접두어) ===================== */
 const store = {
@@ -493,11 +395,14 @@ $('books').addEventListener('click', (e) => {
 });
 
 function nextTrackN() {
-  // 다음 숙제 = 시간표가 있는 과 중에서 3회를 다 못 끝낸 가장 앞 과
-  for (const [n] of book.tracks) {
-    const k = `${book.key}-${n}`;
-    if (TIMING[k] && !doneOf(k).every(Boolean)) return n;
+  // 다음 숙제 = 마지막으로 연 과(3회를 다 끝냈으면 그다음 과). 연 적이 없으면 3회를 다 못 끝낸 가장 앞 과.
+  const has = (n) => TIMING[`${book.key}-${n}`];
+  const notDone = (n) => !doneOf(`${book.key}-${n}`).every(Boolean);
+  const last = store.get('last', null);
+  if (last && last.book === book.key && has(last.n)) {
+    for (const [n] of book.tracks) if (n >= last.n && has(n) && notDone(n)) return n;
   }
+  for (const [n] of book.tracks) if (has(n) && notDone(n)) return n;
   return null;
 }
 function renderTracks() {
