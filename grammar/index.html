@@ -250,10 +250,16 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 3
 </div>
 
 <script src="data-gum.js"></script>
+<script src="data-gum-u2.js"></script>
+<script src="data-gum-u3.js"></script>
+<script src="data-gum-u4.js"></script>
+<script src="data-gum-u4b.js"></script>
+<script src="data-gum-u5.js"></script>
+<script src="data-gum-u5b.js"></script>
 <script>
 'use strict';
 const DATA = window.GUM || { units: {}, lessons: [] };
-const LESSONS = DATA.lessons.filter((l) => l.on);
+const LESSONS = DATA.lessons.filter((l) => l.on).sort((a, b) => a.n - b.n);
 
 /* ===================== 저장 (localStorage, gum_ 접두어) ===================== */
 const store = {

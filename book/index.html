@@ -192,6 +192,35 @@ select { height: 40px; border-radius: 10px; border: 2px solid var(--line); backg
 .chips span { padding: 4px 10px; border-radius: 12px; background: var(--bg); font-size: 15px; }
 .chips.ant span { background: rgba(232,89,12,.12); }
 
+/* 따라 읽기 녹음 */
+.recbar { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 14px; font-weight: 700; color: var(--muted); margin-top: -6px; }
+.recbar.on { color: var(--warn); }
+.recdot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); flex: none; }
+.recbar.on .recdot { background: #E24B4A; animation: blink 1.2s infinite; }
+.lvl { width: 90px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.lvl i { display: block; height: 100%; width: 0; background: var(--done); transition: width .05s; }
+@keyframes blink { 50% { opacity: .3; } }
+.big.locked { background: var(--line); color: var(--muted); box-shadow: none; }
+.mine { align-self: center; height: 40px; padding: 0 16px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 15px; }
+.lock-btn { align-self: center; height: 40px; padding: 0 16px; border-radius: 20px; color: var(--muted); font-size: 14px; font-weight: 700; }
+.parent { background: var(--surface); border: 2px solid var(--warn); border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.parent h2 { margin: 0; font-size: 17px; color: var(--warn); }
+.prow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1.5px dashed var(--line); }
+.prow:last-of-type { border-bottom: 0; }
+.prow .lbl { flex: 1; min-width: 0; font-size: 15px; }
+.prow .lbl small { display: block; color: var(--muted); font-size: 12px; }
+.sbtn { flex: none; height: 36px; padding: 0 12px; border-radius: 18px; background: var(--bg); border: 2px solid var(--line); font-size: 13px; font-weight: 700; }
+.sbtn.on { background: var(--warn); border-color: var(--warn); color: #fff; }
+.sbtn.danger { color: var(--warn); }
+.pnote { font-size: 13px; color: var(--muted); margin: 0; }
+.pin-dots { display: flex; justify-content: center; gap: 14px; margin: 6px 0; }
+.pin-dots i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--muted); }
+.pin-dots i.on { background: var(--ink); border-color: var(--ink); }
+.pin-msg { text-align: center; min-height: 24px; font-weight: 700; }
+.pin-msg.err { color: var(--warn); }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 320px; width: 100%; margin: 0 auto; }
+.pad button { height: 60px; border-radius: 16px; background: var(--surface); border: 2px solid var(--line); font-size: 24px; font-weight: 700; }
+
 .status { text-align: center; font-size: 14px; color: var(--muted); min-height: 20px; }
 .status.err { color: var(--warn); font-weight: 700; }
 
@@ -240,6 +269,7 @@ select { height: 40px; border-radius: 10px; border: 2px solid var(--line); backg
       <div class="prog"><i id="wProg"></i></div>
       <div class="say" id="say">준비됐어요</div>
       <div class="hint" id="hint"></div>
+      <div class="recbar" id="recBar" hidden><span class="recdot"></span><span id="recTxt">녹음 준비 중…</span><span class="lvl"><i id="recLvl"></i></span></div>
       <div class="wait" id="waitBar" hidden><i id="waitFill"></i></div>
       <div class="controls">
         <button class="round" id="bPrev" aria-label="이전 구간">
@@ -252,6 +282,7 @@ select { height: 40px; border-radius: 10px; border: 2px solid var(--line); backg
           다시 듣기
         </button>
       </div>
+      <button class="mine" id="bMine" hidden>🎙 내 목소리 듣기</button>
       <button class="restart" id="bRestart">처음부터 하기</button>
     </div>
     <div class="stage finish" id="finish" hidden>
@@ -279,6 +310,8 @@ select { height: 40px; border-radius: 10px; border: 2px solid var(--line); backg
   <section id="pWords" hidden style="display:flex;flex-direction:column;gap:12px"></section>
 
   <div class="status" id="status" role="status"></div>
+  <button class="lock-btn" id="bLock">🔒 부모님 · 녹음 듣기</button>
+  <section class="parent" id="parent" hidden></section>
 </main>
 
 <div class="sheet-bg" id="sheetBg" hidden>
@@ -430,6 +463,8 @@ function route() {
   const t = b && b.tracks.find(([n]) => n === +m[2]);
   stopAll();
   closeSheet();
+  if (unlocked) lockParent();
+  fixMode = false;
   if (!t) {
     fromList = false; track = null; audio.removeAttribute('src'); audio.load();
     $('vTrack').hidden = true; $('vList').hidden = false; renderBooks(); renderTracks();
@@ -562,6 +597,9 @@ function stopAll() {
   if (!audio.paused) audio.pause();
   if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch {}
   if (window.AndroidTTS) try { AndroidTTS.stop(); } catch {}
+  stopRec();
+  if (!mine.paused) mine.pause();
+  stopPlayback();
 }
 
 /* ===================== 따라 읽기 ===================== */
@@ -572,7 +610,7 @@ function renderModes() {
 }
 $('modes').addEventListener('click', (e) => {
   const b = e.target.closest('[data-mode]'); if (!b || b.dataset.mode === mode) return;
-  stopAll(); mode = b.dataset.mode; renderModes(); buildUnits();
+  stopAll(); fixMode = false; mode = b.dataset.mode; renderModes(); buildUnits();
   cur = Math.min(posOf(keyOf(), mode), units.length - 1); setPhase('start');
 });
 
@@ -606,10 +644,19 @@ function setPhase(p) {
     main.innerHTML = `${ICON_PLAY}계속`;
   } else if (p === 'turn') {
     say.textContent = '이제 따라 읽어요!'; say.classList.add('turn');
-    hint.textContent = cur === units.length - 1 ? '마지막이에요. 다 읽으면 "끝"을 눌러요' : (auto ? '다 읽으면 저절로 넘어가요' : '다 읽으면 "다음"을 눌러요');
     main.classList.add('turn');
     main.innerHTML = cur === units.length - 1 ? '끝' : '다음 ▶';
+    turnHint();
+    startRec();
   }
+  if (p !== 'turn') { stopRec(); $('bMine').hidden = true; }
+}
+// 따라 읽을 차례의 안내 문구와 '다음' 잠금 (목소리가 들려야 풀림)
+function turnHint() {
+  const ok = canAdvance(), last = cur === units.length - 1;
+  $('bMain').classList.toggle('locked', !ok);
+  $('hint').textContent = !ok ? '소리 내어 읽으면 다음으로 갈 수 있어요'
+    : last ? '마지막이에요. 다 읽으면 "끝"을 눌러요' : (auto ? '다 읽으면 저절로 넘어가요' : '다 읽으면 "다음"을 눌러요');
 }
 
 function listen() {
@@ -628,15 +675,40 @@ function startWait(len) {
     if (r < 1) waitRaf = requestAnimationFrame(step);
   };
   waitRaf = requestAnimationFrame(step);
-  waitTimer = setTimeout(goNext, ms);
+  // 시간이 다 돼도 아이 목소리가 아직 안 들렸거나, 방금까지 읽고 있었으면 조금 더 기다린다.
+  const autoNext = () => {
+    if (!canAdvance() || (rec.cur && Date.now() - rec.cur.last < 900)) { waitTimer = setTimeout(autoNext, 300); return; }
+    goNext();
+  };
+  waitTimer = setTimeout(autoNext, ms);
 }
+let fixMode = false;   // 녹음 안 된 곳만 다시 읽는 중
+const missingUnits = () => { const have = recdOf(keyOf(), mode); return units.map((u, i) => i).filter((i) => !have.has(units[i].a)); };
 function goNext() {
   stopAll();
+  if (fixMode) {
+    const nx = missingUnits().find((i) => i > cur);
+    if (nx == null) return finish();
+    cur = nx; return listen();
+  }
   if (cur >= units.length - 1) return finish();
   cur++; listen();
 }
 function finish() {
+  fixMode = false;
   const i = MODES.findIndex((m) => m.key === mode);
+  const miss = missingUnits();
+  if (miss.length) {
+    // 녹음해야 완료: 녹음이 빠진 곳이 있으면 완료 표시를 하지 않는다.
+    $('finTitle').textContent = '거의 다 했어요!';
+    $('finText').textContent = rec.ok === false
+      ? `녹음이 안 된 곳이 ${miss.length}곳 있어요. 이 기기에서 녹음이 안 되고 있어요. 부모님께 알려 주세요.`
+      : `녹음이 안 된 곳이 ${miss.length}곳 있어요. 그곳만 소리 내어 읽으면 완료돼요.`;
+    $('bFinNext').textContent = '빠진 곳 읽기';
+    $('bFinNext').dataset.next = 'miss';
+    setPhase('finish');
+    return;
+  }
   setDone(keyOf(), i); setPos(keyOf(), mode, 0);
   renderModes();
   const d = doneOf(keyOf()), nextI = d.indexOf(false);
@@ -648,6 +720,8 @@ function finish() {
 }
 $('bFinNext').addEventListener('click', () => {
   const nx = $('bFinNext').dataset.next;
+  if (nx === 'miss') { const m = missingUnits(); fixMode = true; cur = m.length ? m[0] : 0; setPhase('start'); return; }
+  fixMode = false;
   if (nx === 'words') { showTab('words'); mode = 's'; renderModes(); buildUnits(); cur = 0; setPhase('start'); return; }
   mode = nx; renderModes(); buildUnits(); cur = 0; setPhase('start');
 });
@@ -662,11 +736,14 @@ $('bMain').addEventListener('click', () => {
     setPhase('listen');
     playRange(from, to, () => { setPhase('turn'); if (auto) startWait(to - unitRange(units[cur])[0]); });
   }
-  else if (phase === 'turn') goNext();
+  else if (phase === 'turn') {
+    if (!canAdvance()) { $('hint').textContent = '소리 내어 읽어야 다음으로 갈 수 있어요 🎙'; return; }
+    goNext();
+  }
 });
 $('bAgain').addEventListener('click', () => { stopAll(); listen(); });
 $('bPrev').addEventListener('click', () => { if (cur > 0) { stopAll(); cur--; listen(); } });
-$('bRestart').addEventListener('click', () => { cur = 0; setPos(keyOf(), mode, 0); setPhase('start'); });
+$('bRestart').addEventListener('click', () => { fixMode = false; cur = 0; setPos(keyOf(), mode, 0); setPhase('start'); });
 
 function renderPagePick() {
   const n = data.pages.length + 1;
@@ -675,7 +752,7 @@ function renderPagePick() {
 $('pagePick').addEventListener('change', () => {
   const p = +$('pagePick').value, i = units.findIndex((u) => u.page === p);
   if (i < 0) return;
-  stopAll(); cur = i; setPos(keyOf(), mode, cur); setPhase('start');
+  stopAll(); fixMode = false; cur = i; setPos(keyOf(), mode, cur); setPhase('start');
 });
 
 /* 설정 */
@@ -766,6 +843,7 @@ function openWord(i) {
 function closeSheet() { $('sheetBg').hidden = true; }
 $('sheetBg').addEventListener('click', (e) => {
   if (e.target === $('sheetBg')) { stopAll(); return closeSheet(); }
+  const k = e.target.closest('[data-key]'); if (k) return pinKey(k.dataset.key);
   const b = e.target.closest('[data-act]'); if (!b) return;
   const w = data.words[+$('sheet').dataset.w];
   if (b.dataset.act === 'close') { stopAll(); closeSheet(); }
@@ -776,11 +854,270 @@ $('sheetBg').addEventListener('click', (e) => {
   }
 });
 
+/* ===================== 따라 읽기 녹음 =====================
+ * 따라 읽을 차례(turn)마다 저절로 녹음한다. 녹음은 이 기기 안(IndexedDB 'ir_rec')에만 저장, 3달 지나면 자동 삭제.
+ * 목소리가 0.5초 이상 들리면 그 구간을 '녹음됨'(localStorage ir_recd)으로 표시하고 '다음'을 풀어 준다.
+ * 구간을 다 녹음해야 회차 완료. 아이는 방금 녹음만 다시 듣고, 목록·삭제는 부모님 칸(GUM과 같은 비밀번호)에서.
+ */
+const KEEP_DAYS = 90;
+const VOICE_NEED = 500;     // ms
+const rec = { ok: null, stream: null, mr: null, ctx: null, timer: 0, tok: 0, cur: null, lastUrl: '', playWhenReady: false };
+const mine = new Audio();   // 아이가 방금 녹음 다시 듣기
+const micAvailable = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+const recdOf = (k, m) => new Set(((store.get('recd', {})[k]) || {})[m] || []);
+function markRecd(k, m, a) {
+  const r = store.get('recd', {}); r[k] = r[k] || {};
+  const s = new Set(r[k][m] || []); s.add(a); r[k][m] = [...s]; store.set('recd', r);
+}
+// 녹음할 수 없는 기기(앱 업데이트 전·권한 거절)에서는 '다음'을 막지 않는다(대신 완료 표시가 안 됨).
+function canAdvance() {
+  if (rec.ok === false) return true;
+  return !!units[cur] && recdOf(keyOf(), mode).has(units[cur].a);
+}
+function showRec(state) {
+  const bar = $('recBar');
+  bar.hidden = state === 'off';
+  bar.classList.toggle('on', state === 'on');
+  $('recTxt').textContent = { wait: '녹음 준비 중…', on: '녹음 중', none: '이 기기에서는 녹음할 수 없어요', denied: '마이크를 쓸 수 없어요. 부모님께 알려 주세요' }[state] || '';
+  $('recLvl').parentElement.hidden = state !== 'on';
+  if (state !== 'on') $('recLvl').style.width = '0';
+}
+
+async function startRec() {
+  stopRec();
+  const my = rec.tok;
+  const u = units[cur];
+  showRec('wait');
+  if (!micAvailable()) { rec.ok = false; showRec('none'); return turnHint(); }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
+  catch { if (my === rec.tok) { rec.ok = false; showRec('denied'); turnHint(); } return; }
+  if (my !== rec.tok || phase !== 'turn' || units[cur] !== u) { stream.getTracks().forEach((t) => t.stop()); return; }
+  rec.ok = true; rec.stream = stream;
+  const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  let mr;
+  try { mr = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 24000 } : undefined); }
+  catch { stream.getTracks().forEach((t) => t.stop()); rec.stream = null; rec.ok = false; showRec('none'); return turnHint(); }
+  const r = { voiced: 0, last: 0, t0: Date.now(), unit: u, key: keyOf(), mode, marked: false };
+  const chunks = [];
+  rec.mr = mr; rec.cur = r;
+  mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = () => {
+    if (r.voiced < 200 || !chunks.length) return;          // 거의 말하지 않은 녹음은 버림
+    const blob = new Blob(chunks, { type: mr.mimeType || type || 'audio/webm' });
+    if (rec.lastUrl) URL.revokeObjectURL(rec.lastUrl);
+    rec.lastUrl = URL.createObjectURL(blob);
+    if (rec.playWhenReady) { rec.playWhenReady = false; playMine(); }
+    clipAdd({ key: r.key, mode: r.mode, seg: r.unit.a, page: r.unit.page, ts: r.t0, dur: (Date.now() - r.t0) / 1000, size: blob.size, blob })
+      .catch(() => setStatus('녹음을 저장하지 못했어요. 기기 저장 공간을 확인해 주세요.', true));
+  };
+  mr.start(1000);
+  showRec('on');
+  const voiceOk = () => {
+    if (r.marked) return;
+    r.marked = true; markRecd(r.key, r.mode, r.unit.a);
+    if (rec.cur === r) { $('recTxt').textContent = '녹음 중 · 목소리가 들려요'; $('bMine').hidden = false; turnHint(); }
+  };
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    rec.ctx = new AC();
+    const an = rec.ctx.createAnalyser(); an.fftSize = 1024;
+    rec.ctx.createMediaStreamSource(stream).connect(an);
+    const buf = new Float32Array(an.fftSize);
+    let floor = 0.01, last = Date.now();
+    rec.timer = setInterval(() => {
+      an.getFloatTimeDomainData(buf);
+      let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+      const rms = Math.sqrt(s / buf.length), now = Date.now(), dt = now - last; last = now;
+      floor = Math.min(0.05, rms < floor ? rms : floor * 0.995 + rms * 0.005);   // 주변 소음 수준을 천천히 따라감
+      if (rms > Math.max(0.02, floor * 3)) { r.voiced += dt; r.last = now; }
+      if (r.voiced >= VOICE_NEED) voiceOk();
+      $('recLvl').style.width = `${Math.min(100, rms * 400)}%`;
+    }, 50);
+  } catch {
+    // 소리 크기를 잴 수 없는 기기: 2초 녹음하면 읽은 것으로 친다
+    setTimeout(() => { if (rec.cur === r) { r.voiced = VOICE_NEED; voiceOk(); } }, 2000);
+  }
+}
+function stopRec() {
+  rec.tok++;
+  clearInterval(rec.timer); rec.timer = 0;
+  if (rec.mr && rec.mr.state !== 'inactive') try { rec.mr.stop(); } catch {}
+  rec.mr = null; rec.cur = null;
+  if (rec.stream) rec.stream.getTracks().forEach((t) => t.stop());
+  rec.stream = null;
+  if (rec.ctx) try { rec.ctx.close(); } catch {}
+  rec.ctx = null;
+  showRec('off');
+}
+function playMine() {
+  if (!rec.lastUrl) return;
+  mine.src = rec.lastUrl;
+  mine.play().catch(() => setStatus('녹음을 재생하지 못했어요.', true));
+}
+$('bMine').addEventListener('click', () => {
+  if (!mine.paused) { mine.pause(); return; }
+  clearTimeout(waitTimer); cancelAnimationFrame(waitRaf); $('waitBar').hidden = true;
+  if (rec.mr) { rec.playWhenReady = true; stopRec(); $('recBar').hidden = true; }   // 녹음을 마치고 바로 들려줌
+  else playMine();
+  turnHint();
+});
+
+/* 녹음 저장소 (IndexedDB) */
+function recDb() {
+  if (!recDb.p) recDb.p = new Promise((res, rej) => {
+    const q = indexedDB.open('ir_rec', 1);
+    q.onupgradeneeded = () => { const st = q.result.createObjectStore('clips', { keyPath: 'id', autoIncrement: true }); st.createIndex('key', 'key'); };
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => { recDb.p = null; rej(q.error); };
+  });
+  return recDb.p;
+}
+async function clipAdd(c) {
+  const db = await recDb();
+  return new Promise((res, rej) => { const tx = db.transaction('clips', 'readwrite'); tx.objectStore('clips').add(c); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+}
+async function clipsWhere(pred) {
+  const db = await recDb();
+  return new Promise((res, rej) => {
+    const out = [], tx = db.transaction('clips', 'readonly'), q = tx.objectStore('clips').openCursor();
+    q.onsuccess = () => { const c = q.result; if (!c) return; if (pred(c.value)) out.push(c.value); c.continue(); };
+    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error);
+  });
+}
+async function clipsDelete(ids) {
+  const db = await recDb();
+  return new Promise((res, rej) => { const tx = db.transaction('clips', 'readwrite'), st = tx.objectStore('clips'); ids.forEach((id) => st.delete(id)); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+}
+async function clipsCleanup() {
+  try {
+    const old = Date.now() - KEEP_DAYS * 864e5;
+    const list = await clipsWhere((c) => c.ts < old);
+    if (list.length) await clipsDelete(list.map((c) => c.id));
+  } catch {}
+}
+
+/* ===================== 부모님 칸 (GUM과 같은 비밀번호: localStorage gum_pin) ===================== */
+const PIN_KEY = 'gum_pin';
+const getPin = () => { try { return JSON.parse(localStorage.getItem(PIN_KEY) || 'null'); } catch { return null; } };
+const savePin = (p) => { try { localStorage.setItem(PIN_KEY, JSON.stringify(p)); } catch {} };
+let unlocked = false, pinMode = 'enter', pinBuf = '', pinFirst = '';
+function openPin(m) {
+  stopAll(); if (data && (phase === 'listen' || phase === 'turn')) setPhase('paused');
+  pinMode = m || (getPin() ? 'enter' : 'new'); pinBuf = ''; pinFirst = '';
+  $('sheet').dataset.kind = 'pin';
+  $('sheet').innerHTML = `
+    <div class="wt"><div><h2 style="font-size:26px">🔒 부모님 칸</h2><div class="ipa" id="pinTitle"></div></div>
+      <button class="close" data-act="close" aria-label="닫기">✕</button></div>
+    <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+    <div class="pin-msg" id="pinMsg"></div>
+    <div class="pad">${['1','2','3','4','5','6','7','8','9','','0','⌫'].map((k) => k ? `<button data-key="${k}" aria-label="${k === '⌫' ? '지우기' : k}">${k}</button>` : '<span></span>').join('')}</div>`;
+  $('sheetBg').hidden = false;
+  pinDraw();
+}
+function pinDraw(msg, err) {
+  $('pinTitle').textContent = pinMode === 'enter' ? '비밀번호 4자리를 눌러 주세요 (GUM과 같은 비밀번호)'
+    : pinFirst ? '한 번 더 눌러 주세요' : '새 비밀번호 4자리를 정해 주세요 (이 기기에만 저장돼요)';
+  [...$('pinDots').children].forEach((d, i) => d.classList.toggle('on', i < pinBuf.length));
+  $('pinMsg').textContent = msg || ''; $('pinMsg').className = 'pin-msg' + (err ? ' err' : '');
+}
+function pinKey(k) {
+  if (k === '⌫') { pinBuf = pinBuf.slice(0, -1); return pinDraw(); }
+  if (pinBuf.length >= 4) return;
+  pinBuf += k; pinDraw();
+  if (pinBuf.length < 4) return;
+  setTimeout(() => {
+    if (pinMode === 'enter') {
+      if (pinBuf === getPin()) { closeSheet(); unlockParent(); }
+      else { pinBuf = ''; pinDraw('비밀번호가 달라요', true); }
+    } else if (!pinFirst) { pinFirst = pinBuf; pinBuf = ''; pinDraw(); }
+    else if (pinBuf === pinFirst) { savePin(pinBuf); closeSheet(); unlockParent(); setStatus('비밀번호를 저장했어요.'); }
+    else { pinFirst = ''; pinBuf = ''; pinDraw('두 번 누른 숫자가 달라요. 처음부터 다시 정해 주세요.', true); }
+  }, 120);
+}
+
+let groups = [], playing = null, delArm = null;   // playing = { g, i }
+const MODE_NAME = Object.fromEntries(MODES.map((m) => [m.key, `${m.label} ${m.name}`]));
+const dayLabel = (ts) => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()}`; };
+const mb = (b) => (b / 1048576).toFixed(b < 10485760 ? 1 : 0);
+async function unlockParent() {
+  unlocked = true;
+  $('bLock').textContent = '🔒 부모님 칸 잠그기';
+  $('parent').hidden = false;
+  $('parent').innerHTML = '<p class="pnote">녹음을 불러오는 중…</p>';
+  let mineList = [], all = [];
+  try { all = await clipsWhere(() => true); mineList = all.filter((c) => c.key === keyOf()); }
+  catch { $('parent').innerHTML = '<p class="pnote">녹음을 불러오지 못했어요.</p>'; return; }
+  if (!unlocked) return;
+  const map = new Map();
+  for (const c of mineList.sort((a, b) => a.ts - b.ts)) {
+    const g = `${new Date(c.ts).toDateString()}|${c.mode}`;
+    if (!map.has(g)) map.set(g, { ts: c.ts, mode: c.mode, clips: [] });
+    map.get(g).clips.push(c);
+  }
+  groups = [...map.values()].sort((a, b) => b.ts - a.ts);
+  const total = all.reduce((s, c) => s + (c.size || 0), 0);
+  $('parent').innerHTML = `<h2>🔒 부모님 칸 · ${esc(book.name)} ${track.n}과 녹음</h2>
+    ${groups.length ? groups.map((g, gi) => {
+      const sec = Math.round(g.clips.reduce((s, c) => s + c.dur, 0));
+      return `<div class="prow"><span class="lbl">${dayLabel(g.ts)} · ${MODE_NAME[g.mode] || g.mode}<small>${g.clips.length}개 · ${fmt(sec)}</small></span>
+        <button class="sbtn" data-play="${gi}">▶ 듣기</button><button class="sbtn danger" data-del="${gi}">지우기</button></div>`;
+    }).join('') : '<p class="pnote">이 과에는 아직 녹음이 없어요.</p>'}
+    <p class="pnote">▶ 듣기는 그날 그 회차의 녹음을 차례로 이어서 들려줘요. 녹음은 이 기기 안에만 있고, 3달이 지나면 저절로 지워져요.</p>
+    <p class="pnote">이 기기 전체 녹음: ${all.length}개 · 약 ${mb(total)}MB</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sbtn" data-relock>잠그기</button><button class="sbtn" data-repin>비밀번호 바꾸기</button></div>`;
+}
+function lockParent() {
+  unlocked = false; stopPlayback(); delArm = null;
+  $('parent').hidden = true; $('parent').innerHTML = '';
+  $('bLock').textContent = '🔒 부모님 · 녹음 듣기';
+}
+const pa = new Audio();       // 부모님 녹음 듣기
+let paUrl = '';
+function stopPlayback() {
+  if (!playing) return;
+  pa.pause(); if (paUrl) URL.revokeObjectURL(paUrl); paUrl = '';
+  const b = document.querySelector(`[data-play="${playing.g}"]`); if (b) { b.textContent = '▶ 듣기'; b.classList.remove('on'); }
+  playing = null;
+}
+function playClip() {
+  const g = groups[playing.g], c = g && g.clips[playing.i];
+  if (!c) return stopPlayback();
+  if (paUrl) URL.revokeObjectURL(paUrl);
+  paUrl = URL.createObjectURL(c.blob); pa.src = paUrl;
+  pa.play().catch(() => { setStatus('녹음을 재생하지 못했어요.', true); stopPlayback(); });
+}
+pa.addEventListener('ended', () => { if (!playing) return; playing.i++; playClip(); });
+$('parent').addEventListener('click', async (e) => {
+  const t = e.target;
+  const p = t.closest('[data-play]');
+  if (p) {
+    const gi = +p.dataset.play, same = playing && playing.g === gi;
+    stopPlayback(); if (same) return;
+    stopAll(); if (data && (phase === 'listen' || phase === 'turn')) setPhase('paused');
+    playing = { g: gi, i: 0 }; p.textContent = '■ 멈춤'; p.classList.add('on'); playClip();
+    return;
+  }
+  const d = t.closest('[data-del]');
+  if (d) {
+    const gi = +d.dataset.del;
+    if (delArm !== gi) { delArm = gi; d.textContent = '한 번 더 누르면 지워요'; return; }
+    stopPlayback(); delArm = null;
+    try { await clipsDelete(groups[gi].clips.map((c) => c.id)); setStatus('녹음을 지웠어요.'); } catch { setStatus('지우지 못했어요.', true); }
+    return unlockParent();
+  }
+  if (t.closest('[data-relock]')) return lockParent();
+  if (t.closest('[data-repin]')) return openPin('new');
+});
+$('bLock').addEventListener('click', () => (unlocked ? lockParent() : openPin()));
+
 /* ===================== 기타 ===================== */
 function setStatus(msg, err) { $('status').textContent = msg; $('status').className = 'status' + (err ? ' err' : ''); }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && data && (phase === 'listen' || phase === 'turn')) { stopAll(); setPhase('paused'); }
+  if (document.hidden && unlocked) lockParent();
 });
+clipsCleanup();
 
 renderSpeeds(); renderSwitches();
 route();
