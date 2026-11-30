@@ -75,6 +75,15 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 3
 .hw .st { display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
 .hw .st span::before { content: "📖 "; }
 .pass { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+.pick-btn { align-self: flex-start; height: 38px; padding: 0 14px; border-radius: 19px; background: var(--surface); border: 2px solid var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; }
+.pk-h { margin: 8px 0 -4px 4px; font-size: 14px; color: var(--muted); font-weight: 700; }
+.pk { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 14px; border-radius: 16px; background: var(--surface); border: 2px solid var(--line); }
+.pk.on { border-color: var(--accent); background: var(--accent-soft); }
+.pk .tt { flex: 1; min-width: 0; }
+.pk .nm { display: block; font-weight: 700; font-size: 17px; }
+.pk .ds { display: block; font-size: 13px; color: var(--muted); }
+.pk .ck { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; font-weight: 700; }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--accent); color: #fff; margin-left: 6px; vertical-align: 2px; }
 .next-hw { height: 44px; border-radius: 22px; background: var(--surface); border: 2px solid var(--ok); color: var(--ok); font-weight: 700; font-size: 15px; }
 
 /* 활동 버튼 */
@@ -348,6 +357,7 @@ function renderHome() {
     ${done ? `<div class="pass">✓ 통과했어요 (${done.wrong}개 틀림 · ${esc(done.at.slice(5, 10).replace('-', '/'))})</div>
       ${canNext ? `<button class="next-hw" id="bNext">다음 숙제로 → ${esc(nextP[0].m === nextP[1].m ? `Story ${nextP[0].s} + ${nextP[1].s}` : `M${nextP[0].m} S${nextP[0].s} + M${nextP[1].m} S${nextP[1].s}`)}</button>
       <span class="note">학원 시험을 본 뒤에 눌러요</span>` : ''}` : ''}
+    <button class="pick-btn" id="bPick">🔄 숙제 스토리 바꾸기</button>
   </section>`);
   h.push(`<div class="acts">
     <button class="act" data-go="learn"><span class="em">🃏</span><span class="tt"><span class="nm">① 외우기</span><span class="ds">한국어 뜻 보고 떠올리기 → 영어 확인</span></span></button>
@@ -374,7 +384,7 @@ $('home').addEventListener('click', (e) => {
     return setStatus(`이번 숙제를 ${pairName(curPair())}(으)로 바꿨어요.`);
   }
   if (t.closest('#bLock')) return unlocked ? lockParent() : openPin();
-  if (t.closest('#bSetCur')) { store.set('cur', $('selCur').value); renderHome(); return setStatus('이번 숙제를 바꿨어요.'); }
+  if (t.closest('#bPick')) return openPicker();
   if (t.closest('[data-relock]')) return lockParent();
   if (t.closest('[data-repin]')) return openPin('new');
   if (t.closest('[data-clearmiss]')) { store.set('miss', {}); renderHome(); return setStatus('틀린 단어 모음을 비웠어요.'); }
@@ -586,8 +596,33 @@ function pinKey(k) {
 function closeSheet() { $('sheetBg').hidden = true; $('sheet').innerHTML = ''; }
 $('sheetBg').addEventListener('click', (e) => {
   if (e.target === $('sheetBg') || e.target.closest('[data-act="close"]')) return closeSheet();
-  const k = e.target.closest('[data-key]'); if (k) pinKey(k.dataset.key);
+  const k = e.target.closest('[data-key]'); if (k) return pinKey(k.dataset.key);
+  const pk = e.target.closest('[data-pick]');
+  if (pk) {
+    store.set('cur', pk.dataset.pick); closeSheet(); renderHome(); window.scrollTo(0, 0);
+    return setStatus(`이번 숙제를 ${pairName(curPair())}(으)로 바꿨어요.`);
+  }
 });
+
+/* ===================== 숙제 스토리 고르기 (아이가 직접) ===================== */
+function openPicker() {
+  const cur = curPair()[0].id, done = store.get('done', {});
+  let html = '', mod = 0;
+  STORIES.slice(0, -1).forEach((s, i) => {
+    const p = [s, STORIES[i + 1]];
+    if (s.m !== mod) { mod = s.m; html += `<h3 class="pk-h">Module ${s.m}${s.mt ? ' · ' + esc(s.mt) : ''}</h3>`; }
+    const nm = p[0].m === p[1].m ? `Story ${p[0].s} + ${p[1].s}` : `Story ${p[0].s} + M${p[1].m} Story ${p[1].s}`;
+    html += `<button class="pk${s.id === cur ? ' on' : ''}" data-pick="${s.id}">
+      <span class="tt"><span class="nm">${esc(nm)}${s.id === cur ? '<span class="tag">지금 숙제</span>' : ''}</span>
+      <span class="ds">${esc(p[0].title)} / ${esc(p[1].title)}</span></span>
+      ${done[pairKey(p)] ? '<span class="ck">✓</span>' : ''}</button>`;
+  });
+  $('sheet').setAttribute('aria-label', '숙제 스토리 고르기');
+  $('sheet').innerHTML = `<div class="wt"><div><h2>🔄 숙제 스토리 고르기</h2><div class="meta">학원에서 받은 숙제 스토리 2개를 골라요</div></div>
+    <button class="close" data-act="close" aria-label="닫기">✕</button></div>${html}`;
+  $('sheetBg').hidden = false;
+  const on = $('sheet').querySelector('.pk.on'); if (on) on.scrollIntoView({ block: 'center' });
+}
 function unlockParent() {
   unlocked = true;
   $('bLock').innerHTML = `${ICON_LOCK}부모님 칸 잠그기`;
@@ -595,17 +630,11 @@ function unlockParent() {
   $('parent').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function renderParent() {
-  const cur = curPair()[0].id;
   const log = store.get('log', []).slice(0, 20);
   const wc = store.get('wc', {});
   const top = Object.entries(wc).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, n]) => [WORDS[k], n]).filter((x) => x[0]);
-  const opts = STORIES.slice(0, -1).map((s, i) => { const p = [s, STORIES[i + 1]];
-    return `<option value="${s.id}"${s.id === cur ? ' selected' : ''}>${esc(pairName(p))}</option>`; }).join('');
   $('parent').innerHTML = `<h2><span>🔒 부모님 칸</span></h2>
-    <h3>이번 숙제 바꾸기</h3>
-    <select id="selCur" aria-label="이번 숙제 스토리">${opts}</select>
-    <button class="small-btn" id="bSetCur" style="align-self:flex-start">이걸로 바꾸기</button>
-    <p class="note">모의시험(또는 종이 시험지)에서 ${PASS_MAX_WRONG}개까지 틀리면 '통과'로 표시돼요. 통과 뒤 '다음 숙제로' 버튼을 누르면 한 스토리씩 넘어가요.</p>
+    <p class="note">모의시험(또는 종이 시험지)에서 ${PASS_MAX_WRONG}개까지 틀리면 '통과'로 표시돼요. 숙제 스토리는 위 '숙제 스토리 바꾸기'에서 아이가 직접 골라요.</p>
     <h3>시험 기록 (최근 20개)</h3>
     ${log.length ? log.map((l) => { const nw = l.wrong.length, ok = nw <= PASS_MAX_WRONG;
       return `<div class="log"><span>${esc(l.at)} · ${l.mode === 'paper' ? '종이' : '앱'} · ${esc(l.pair.replace(/m(\d+)s(\d+)/g, 'M$1 S$2'))}</span>
