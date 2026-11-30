@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EEF3F8">
+<title>Voca 숙제</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Voca: 이번 숙제(스토리 2개 = 30단어) → 외우기 · 쓰기 연습 · 모의시험 · 종이 시험지 · 틀린 단어 + 부모님 칸 */
+:root {
+  --bg: #EEF3F8;
+  --surface: #FFFFFF;
+  --ink: #16233A;
+  --muted: #5B6B82;
+  --line: #D5DEE9;
+  --accent: #7B4FD6;
+  --accent-soft: #ECE4FB;
+  --accent-ink: #5631A8;
+  --ok: #2F9E6E;
+  --ok-soft: #D7F0E3;
+  --warn: #E8590C;
+  --warn-soft: #FDE6D8;
+  --font-display: "Jua", "Noto Sans KR", system-ui, sans-serif;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Malgun Gothic", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1726; --surface: #18233A; --ink: #EAF0F8; --muted: #9AA9BF; --line: #2A3854;
+    --accent: #A98BFF; --accent-soft: #2C2350; --accent-ink: #CDBBFF; --ok: #4CC38F; --ok-soft: #173A2C; --warn: #FF8A4C; --warn-soft: #43261A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1726; --surface: #18233A; --ink: #EAF0F8; --muted: #9AA9BF; --line: #2A3854;
+  --accent: #A98BFF; --accent-soft: #2C2350; --accent-ink: #CDBBFF; --ok: #4CC38F; --ok-soft: #173A2C; --warn: #FF8A4C; --warn-soft: #43261A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.app {
+  max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;
+  padding-block: 16px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.back {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 40px; margin: -6px 0 -6px -6px;
+  padding: 0 12px 0 6px; border-radius: 20px; color: var(--muted); font-weight: 700; font-size: 15px; text-decoration: none;
+}
+.back svg { width: 20px; height: 20px; }
+.back:active { background: var(--line); }
+h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1.15; }
+.sub { margin: 0; color: var(--muted); font-size: 15px; }
+.note { font-size: 13px; color: var(--muted); margin: 0; }
+
+/* 이번 숙제 카드 */
+.hw { background: var(--accent-soft); border: 2px solid var(--accent); border-radius: 22px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.hw .lbl { font-size: 13px; font-weight: 700; color: var(--accent-ink); }
+.hw .ttl { font-family: var(--font-display); font-size: 28px; line-height: 1.2; color: var(--accent-ink); }
+.hw .st { display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.hw .st span::before { content: "📖 "; }
+.pass { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+.next-hw { height: 44px; border-radius: 22px; background: var(--surface); border: 2px solid var(--ok); color: var(--ok); font-weight: 700; font-size: 15px; }
+
+/* 활동 버튼 */
+.acts { display: flex; flex-direction: column; gap: 10px; }
+.act {
+  display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 20px;
+  background: var(--surface); border: 2px solid var(--line);
+}
+.act:active { transform: translateY(2px); }
+.act .em { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-size: 26px; }
+.act .tt { flex: 1; min-width: 0; }
+.act .nm { display: block; font-weight: 700; font-size: 18px; }
+.act .ds { display: block; font-size: 13px; color: var(--muted); }
+.act.main { border-color: var(--accent); }
+.act.miss { border-color: var(--warn); }
+.act.miss .nm { color: var(--warn); }
+.cnt { flex: none; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 16px; background: var(--warn); color: #fff; font-weight: 700; display: grid; place-items: center; }
+
+/* 단어 목록 */
+.card { background: var(--surface); border: 2px solid var(--line); border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.card > h2 { margin: 0; font-size: 18px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wl-h { margin: 6px 0 0; font-size: 14px; color: var(--muted); font-weight: 700; }
+.wl { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1.5px dashed var(--line); }
+.wl:last-child { border-bottom: 0; }
+.wl .ko { flex: 1; min-width: 0; }
+.wl .en { flex: none; font-weight: 700; font-size: 17px; text-align: right; }
+.wl small { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.small-btn { height: 34px; padding: 0 12px; border-radius: 17px; background: var(--surface); border: 2px solid var(--line); font-size: 13px; font-weight: 700; }
+
+/* 문제 화면 */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mode { font-family: var(--font-display); font-size: 26px; }
+.prog { font-weight: 700; color: var(--muted); }
+.bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+.q { background: var(--surface); border: 2px solid var(--line); border-radius: 24px; padding: 22px 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; min-height: 170px; justify-content: center; }
+.q .pos { font-size: 14px; color: var(--muted); font-weight: 700; }
+.q .ko { font-size: 28px; font-weight: 700; line-height: 1.3; word-break: keep-all; }
+.q .en { font-size: 34px; font-weight: 700; color: var(--accent-ink); word-break: break-word; }
+.q .hint { white-space: pre-wrap; font-family: ui-monospace, "Consolas", monospace; font-size: 22px; letter-spacing: 1px; color: var(--muted); }
+.ans-in {
+  width: 100%; height: 60px; border-radius: 18px; border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+  font-size: 26px; font-weight: 700; text-align: center; padding: 0 12px; font-family: var(--font-body);
+}
+.ans-in:focus { border-color: var(--accent); outline: none; }
+.ans-in.ok { border-color: var(--ok); background: var(--ok-soft); }
+.ans-in.bad { border-color: var(--warn); background: var(--warn-soft); }
+.fb { min-height: 28px; text-align: center; font-weight: 700; font-size: 17px; }
+.fb.ok { color: var(--ok); }
+.fb.bad { color: var(--warn); }
+.fb .right { font-size: 24px; display: block; }
+.row { display: flex; gap: 10px; }
+.row > * { flex: 1; }
+.btn { height: 56px; border-radius: 18px; background: var(--accent); color: #fff; font-family: var(--font-display); font-size: 22px; box-shadow: 0 5px 0 rgba(22,35,58,.15); }
+.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(22,35,58,.15); }
+.btn.soft { background: var(--surface); color: var(--ink); border: 2px solid var(--line); box-shadow: none; }
+.btn.okb { background: var(--ok); }
+.btn.warnb { background: var(--warn); }
+.tool { height: 44px; border-radius: 22px; background: var(--surface); border: 2px solid var(--line); font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.tool svg { width: 20px; height: 20px; }
+.tool.playing { background: var(--warn); color: #fff; border-color: var(--warn); }
+
+/* 결과 */
+.res { border-radius: 24px; padding: 20px 18px; text-align: center; display: flex; flex-direction: column; gap: 6px; }
+.res.ok { background: var(--ok-soft); color: var(--ok); }
+.res.bad { background: var(--warn-soft); color: var(--warn); }
+.res .big { font-family: var(--font-display); font-size: 44px; line-height: 1.1; }
+.res .msg { font-weight: 700; font-size: 17px; }
+.wr { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1.5px dashed var(--line); }
+.wr:last-child { border-bottom: 0; }
+.wr .ko { font-size: 14px; color: var(--muted); }
+.wr .en { font-weight: 700; font-size: 18px; color: var(--ok); }
+.wr .mine { font-size: 14px; color: var(--warn); text-decoration: line-through; }
+
+/* 종이 시험지 */
+.paper { display: flex; flex-direction: column; }
+.pr { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1.5px dashed var(--line); }
+.pr:last-child { border-bottom: 0; }
+.pr .no { flex: none; width: 28px; font-weight: 700; color: var(--accent-ink); }
+.pr .ko { flex: 1; min-width: 0; font-size: 17px; }
+.pr .ko small { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.pr .en { font-weight: 700; color: var(--ok); display: block; font-size: 18px; }
+.ox { flex: none; display: flex; gap: 6px; }
+.ox button { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); font-size: 20px; font-weight: 700; color: var(--muted); }
+.ox button.on[data-ox="o"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+.ox button.on[data-ox="x"] { background: var(--warn); border-color: var(--warn); color: #fff; }
+
+/* 부모님 칸 */
+.lock-btn { align-self: center; height: 40px; padding: 0 16px; border-radius: 20px; color: var(--muted); font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.lock-btn svg { width: 18px; height: 18px; }
+.parent { border-color: var(--warn); }
+.parent h2 { color: var(--warn); }
+.parent h3 { margin: 10px 0 0; font-size: 15px; }
+.parent select { height: 44px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; padding: 0 8px; width: 100%; }
+.log { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1.5px dashed var(--line); font-size: 14px; }
+.log:last-child { border-bottom: 0; }
+.log b.ok { color: var(--ok); }
+.log b.bad { color: var(--warn); }
+.log .ws { color: var(--muted); }
+
+/* 아래에서 올라오는 창 (비밀번호) */
+.sheet-bg { position: fixed; inset: 0; background: rgba(10,16,28,.5); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet {
+  width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto; background: var(--bg); border-radius: 24px 24px 0 0;
+  padding-block: 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 12px;
+}
+.sheet .wt { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.sheet .wt h2 { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.1; }
+.sheet .meta { color: var(--muted); font-size: 15px; margin-top: 4px; }
+.close { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); font-size: 20px; }
+.pin-dots { display: flex; justify-content: center; gap: 14px; margin: 6px 0; }
+.pin-dots i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--muted); }
+.pin-dots i.on { background: var(--ink); border-color: var(--ink); }
+.pin-msg { text-align: center; min-height: 24px; font-weight: 700; }
+.pin-msg.err { color: var(--warn); }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 320px; width: 100%; margin: 0 auto; }
+.pad button { height: 60px; border-radius: 16px; background: var(--surface); border: 2px solid var(--line); font-size: 24px; font-weight: 700; }
+.pad button:active { background: var(--line); }
+
+.status { text-align: center; font-size: 14px; color: var(--muted); min-height: 20px; }
+.status.err { color: var(--warn); font-weight: 700; }
+
+/* 태블릿: 넓게, 글자 크게 */
+@media (min-width: 700px) {
+  body { font-size: 18px; }
+  .app { max-width: 780px; gap: 18px; }
+  h1 { font-size: 40px; }
+  .hw .ttl { font-size: 32px; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; }
+  .act .nm { font-size: 20px; }
+  .q { min-height: 220px; }
+  .q .ko { font-size: 34px; }
+  .q .en { font-size: 42px; }
+  .ans-in { height: 68px; font-size: 30px; }
+  .pr .ko, .wl .en { font-size: 19px; }
+  .sheet { max-width: 640px; border-radius: 24px; margin-bottom: 24px; }
+  .sheet-bg { align-items: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- 첫 화면 -->
+<main class="app" id="vHome">
+  <a class="back" href="../">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    숙제 메뉴
+  </a>
+  <h1>Voca</h1>
+  <p class="sub">한국어 뜻을 보고 영어 단어를 써요</p>
+  <div id="home" style="display:flex;flex-direction:column;gap:inherit"></div>
+  <div class="status" id="status" role="status"></div>
+</main>
+
+<!-- 문제 화면 (외우기 · 쓰기 연습 · 모의시험 · 틀린 단어) -->
+<main class="app" id="vRun" hidden>
+  <a class="back" href="#" data-home>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    그만하기
+  </a>
+  <div class="top"><span class="mode" id="rMode"></span><span class="prog" id="rProg"></span></div>
+  <div class="bar"><i id="rBar"></i></div>
+  <div id="rBody" style="display:flex;flex-direction:column;gap:inherit"></div>
+</main>
+
+<div class="sheet-bg" id="sheetBg" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="data-voca.js"></script>
+<script>
+'use strict';
+const STORIES = (window.VOCA && window.VOCA.stories) || [];
+const PASS_MAX_WRONG = 2;            // 3개 이상 틀리면 학원 재시험 → 2개까지 통과
+const DEFAULT_START = 'm4s3';        // 처음 열었을 때의 숙제 (2026-11-29: Module 4 Story 3 + 4)
+
+/* ===================== 저장 (localStorage, voca_ 접두어) =====================
+ * voca_cur   이번 숙제 첫 스토리 id (두 번째는 그다음 스토리)
+ * voca_done  { 'm4s3+m4s4': { at, wrong, mode } }   통과 기록
+ * voca_log   [ { at, pair, mode, n, wrong: [단어…] } ] 시험 기록 (최근 100개)
+ * voca_miss  { 단어키: true }   틀린 단어 모음 (맞히면 빠짐)
+ * voca_wc    { 단어키: 틀린 횟수 }  부모님 칸 '자주 틀린 단어'
+ * 비밀번호는 GUM과 같은 gum_pin 을 쓴다.
+ */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('voca_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('voca_' + k, JSON.stringify(v)); } catch {} },
+};
+const pinGet = () => { try { return JSON.parse(localStorage.getItem('gum_pin') || 'null'); } catch { return null; } };
+const pinSet = (v) => { try { localStorage.setItem('gum_pin', JSON.stringify(v)); } catch {} };
+
+/* ===================== 단어 ===================== */
+const WORDS = {};    // 키 'm4s3:0' → 단어
+STORIES.forEach((s, si) => s.words.forEach((w, i) => { w.key = `${s.id}:${i}`; w.story = s; w.si = si; WORDS[w.key] = w; }));
+
+// 정답으로 칠 철자들: roar(s) → roar, roars / snap(ped) up → snap up, snapped up / teasing (tease) → teasing, tease
+const norm = (s) => String(s).toLowerCase().replace(/[‘’`]/g, "'").replace(/[-‐–]/g, ' ').replace(/\s+/g, ' ').trim();
+function answers(w) {
+  const set = new Set([norm(w.en.replace(/\([^)]*\)/g, '')), norm(w.en.replace(/[()]/g, ''))]);
+  if (w.also) set.add(norm(w.also));
+  return set;
+}
+const isRight = (w, typed) => answers(w).has(norm(typed));
+const baseForm = (w) => w.en.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+// 힌트: p _ _ _ _ _ _ _ _   o _   v _ _ _
+const hintOf = (w) => baseForm(w).split(/([ -])/).map((p) => p === ' ' ? '   ' : p === '-' ? ' - ' : p ? p[0] + ' _'.repeat(p.length - 1) : '').join('');
+
+function pairAt(id) {
+  let i = STORIES.findIndex((s) => s.id === id);
+  if (i < 0) i = 0;
+  if (i > STORIES.length - 2) i = STORIES.length - 2;
+  return [STORIES[i], STORIES[i + 1]];
+}
+const curPair = () => pairAt(store.get('cur', DEFAULT_START));
+const pairKey = (p) => p.map((s) => s.id).join('+');
+const sName = (s) => `Module ${s.m} · Story ${s.s}`;
+const pairName = (p) => p[0].m === p[1].m ? `Module ${p[0].m} · Story ${p[0].s} + ${p[1].s}` : `${sName(p[0])} + ${sName(p[1])}`;
+// 두 스토리 단어 합치기 (같은 단어가 두 번 나오면 한 번만)
+function pairWords(p) {
+  const seen = new Set(), out = [];
+  for (const s of p) for (const w of s.words) { const k = norm(baseForm(w)); if (!seen.has(k)) { seen.add(k); out.push(w); } }
+  return out;
+}
+
+/* ===================== 도우미 ===================== */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ICON_SOUND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
+const ICON_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const POS_KO = { noun: '명사', verb: '동사', 'adj.': '형용사', 'adv.': '부사', 'phrasal verb': '동사구' };
+const posKo = (p) => POS_KO[p] || p || '';
+function nowStr() { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; }
+function setStatus(msg, err) { $('status').textContent = msg; $('status').className = 'status' + (err ? ' err' : ''); }
+
+/* ===================== 발음 (아이 앱은 AndroidTTS, 브라우저는 speechSynthesis) ===================== */
+function say(text) {
+  text = String(text || '').trim(); if (!text) return;
+  if (window.AndroidTTS) { try { AndroidTTS.stop(); AndroidTTS.speak(text, 0.85); } catch {} return; }
+  if ('speechSynthesis' in window) {
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.85; speechSynthesis.speak(u); } catch {}
+  }
+}
+function hush() {
+  if (window.AndroidTTS) try { AndroidTTS.stop(); } catch {}
+  if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch {}
+}
+
+/* ===================== 틀린 단어 기록 ===================== */
+function addMiss(w) {
+  const m = store.get('miss', {}); m[w.key] = true; store.set('miss', m);
+  const c = store.get('wc', {}); c[w.key] = (c[w.key] || 0) + 1; store.set('wc', c);
+}
+function clearMiss(w) { const m = store.get('miss', {}); if (m[w.key]) { delete m[w.key]; store.set('miss', m); } }
+const missList = () => Object.keys(store.get('miss', {})).map((k) => WORDS[k]).filter(Boolean);
+
+/* ===================== 첫 화면 ===================== */
+let showList = false;
+function renderHome() {
+  const p = curPair(), key = pairKey(p), words = pairWords(p);
+  const done = store.get('done', {})[key];
+  const miss = missList();
+  const nextP = pairAt(p[1].id);
+  const canNext = nextP[0] !== p[0];
+  const h = [];
+  h.push(`<section class="hw"><span class="lbl">이번 숙제 · ${words.length}단어</span>
+    <span class="ttl">${esc(pairName(p))}</span>
+    <div class="st">${p.map((s) => `<span>${esc(s.title)}</span>`).join('')}</div>
+    ${done ? `<div class="pass">✓ 통과했어요 (${done.wrong}개 틀림 · ${esc(done.at.slice(5, 10).replace('-', '/'))})</div>
+      ${canNext ? `<button class="next-hw" id="bNext">다음 숙제로 → ${esc(nextP[0].m === nextP[1].m ? `Story ${nextP[0].s} + ${nextP[1].s}` : `M${nextP[0].m} S${nextP[0].s} + M${nextP[1].m} S${nextP[1].s}`)}</button>
+      <span class="note">학원 시험을 본 뒤에 눌러요</span>` : ''}` : ''}
+  </section>`);
+  h.push(`<div class="acts">
+    <button class="act" data-go="learn"><span class="em">🃏</span><span class="tt"><span class="nm">① 외우기</span><span class="ds">한국어 뜻 보고 떠올리기 → 영어 확인</span></span></button>
+    <button class="act" data-go="practice"><span class="em">✏️</span><span class="tt"><span class="nm">② 쓰기 연습</span><span class="ds">힌트·발음 있음 · 틀리면 따라 쓰기</span></span></button>
+    <button class="act main" data-go="test"><span class="em">📝</span><span class="tt"><span class="nm">③ 모의시험</span><span class="ds">힌트 없이 ${words.length}개 · ${PASS_MAX_WRONG}개까지 틀려도 통과</span></span></button>
+    <button class="act" data-go="paper"><span class="em">📄</span><span class="tt"><span class="nm">④ 종이 시험지</span><span class="ds">공책에 쓰고 스스로 채점</span></span></button>
+    ${miss.length ? `<button class="act miss" data-go="miss"><span class="em">🔁</span><span class="tt"><span class="nm">틀린 단어 다시 하기</span><span class="ds">맞히면 목록에서 빠져요</span></span><span class="cnt">${miss.length}</span></button>` : ''}
+  </div>`);
+  h.push(`<section class="card"><h2><span>📋 단어 목록</span><button class="small-btn" id="bList">${showList ? '접기' : '펼치기'}</button></h2>
+    ${showList ? p.map((s) => `<h3 class="wl-h">${esc(sName(s))} · ${esc(s.title)}</h3>` +
+      s.words.map((w) => `<div class="wl"><span class="ko">${esc(w.ko)}<small>${esc(posKo(w.pos))}</small></span><span class="en">${esc(w.en)}</span></div>`).join('')).join('') : ''}
+  </section>`);
+  h.push(`<button class="lock-btn" id="bLock">${ICON_LOCK}${unlocked ? '부모님 칸 잠그기' : '부모님'}</button>`);
+  h.push(`<section class="card parent" id="parent" hidden></section>`);
+  $('home').innerHTML = h.join('');
+  if (unlocked) renderParent();
+}
+$('home').addEventListener('click', (e) => {
+  const t = e.target;
+  const g = t.closest('[data-go]'); if (g) { fromHome = true; location.hash = g.dataset.go; return; }
+  if (t.closest('#bList')) { showList = !showList; return renderHome(); }
+  if (t.closest('#bNext')) {
+    const p = curPair(); store.set('cur', p[1].id); renderHome(); window.scrollTo(0, 0);
+    return setStatus(`이번 숙제를 ${pairName(curPair())}(으)로 바꿨어요.`);
+  }
+  if (t.closest('#bLock')) return unlocked ? lockParent() : openPin();
+  if (t.closest('#bSetCur')) { store.set('cur', $('selCur').value); renderHome(); return setStatus('이번 숙제를 바꿨어요.'); }
+  if (t.closest('[data-relock]')) return lockParent();
+  if (t.closest('[data-repin]')) return openPin('new');
+  if (t.closest('[data-clearmiss]')) { store.set('miss', {}); renderHome(); return setStatus('틀린 단어 모음을 비웠어요.'); }
+});
+
+/* ===================== 화면 전환 (#learn #practice #test #paper #miss) ===================== */
+let fromHome = false;
+let run = null;
+function route() {
+  hush(); closeSheet(); setStatus('');
+  const mode = location.hash.slice(1);
+  if (!['learn', 'practice', 'test', 'paper', 'miss'].includes(mode) || !STORIES.length) {
+    fromHome = false; run = null;
+    $('vRun').hidden = true; $('vHome').hidden = false; renderHome();
+    return;
+  }
+  $('vHome').hidden = true; $('vRun').hidden = false;
+  startRun(mode); window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+function goHome() {
+  if (fromHome) history.back();
+  else { history.replaceState(null, '', location.pathname + location.search); route(); }
+}
+document.querySelector('[data-home]').addEventListener('click', (e) => { e.preventDefault(); goHome(); });
+
+/* ===================== 문제 풀기 ===================== */
+const MODE_NAME = { learn: '🃏 외우기', practice: '✏️ 쓰기 연습', test: '📝 모의시험', paper: '📄 종이 시험지', miss: '🔁 틀린 단어' };
+function startRun(mode, wordsOverride) {
+  const p = curPair();
+  let list = wordsOverride || (mode === 'miss' ? missList() : pairWords(p));
+  if (!list.length) { $('rMode').textContent = MODE_NAME[mode]; $('rProg').textContent = ''; $('rBar').style.width = '0';
+    $('rBody').innerHTML = '<p class="sub" style="text-align:center">틀린 단어가 없어요! 🎉</p><button class="btn soft" data-act="home">처음으로</button>'; return; }
+  run = { mode, pair: p, total: list.length, queue: mode === 'learn' ? list.slice() : shuffle(list), pos: 0,
+          phase: 'ask', wrong: [], firstTry: new Set(), got: new Set(), missed: new Set(), hint: false };
+  $('rMode').textContent = MODE_NAME[mode] + (wordsOverride ? ' (틀린 것)' : '');
+  if (mode === 'paper') return renderPaper();
+  renderQ();
+}
+const curW = () => run.queue[run.pos];
+// 진행: 시험은 몇 번째 문제인지, 연습·외우기는 맞힌(알아요) 단어 수
+function progress() {
+  const doneN = run.mode === 'test' ? run.pos : run.got.size;
+  $('rProg').textContent = run.mode === 'test' ? `${run.pos + 1} / ${run.total}` : `맞힘 ${doneN} / ${run.total}`;
+  $('rBar').style.width = `${(doneN / run.total) * 100}%`;
+}
+function qCard(w, extra) {
+  return `<div class="q"><span class="pos">${esc(posKo(w.pos))}${w.pg ? ` · ${esc(w.pg)}쪽` : ''}</span><span class="ko">${esc(w.ko)}</span>${extra || ''}</div>`;
+}
+function renderQ() {
+  const w = curW(); progress();
+  if (run.mode === 'learn') {
+    const open = run.phase === 'open';
+    $('rBody').innerHTML = qCard(w, open ? `<span class="en">${esc(w.en)}</span>` : '<span class="note">영어 단어를 떠올려 보세요</span>') +
+      (open ? `<button class="tool" data-act="say">${ICON_SOUND}발음 듣기</button>
+        <div class="row"><button class="btn soft" data-act="again">또 볼래요</button><button class="btn okb" data-act="know">알아요 ✓</button></div>`
+        : `<button class="btn" data-act="open">영어 보기</button>`);
+    if (open) say(baseForm(w));
+    return;
+  }
+  const isTest = run.mode === 'test';
+  const copy = run.phase === 'copy';
+  $('rBody').innerHTML = qCard(w, run.hint && !copy ? `<span class="hint">${esc(hintOf(w))}</span>` : '') +
+    `<input class="ans-in" id="ans" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+       enterkeyhint="done" aria-label="영어 단어 쓰기" placeholder="${copy ? '정답을 따라 써요' : 'English'}">
+     <div class="fb${copy ? ' bad' : ''}" id="fb">${copy ? `따라 써 보세요<span class="right">${esc(w.en)}</span>` : ''}</div>` +
+    (isTest
+      ? `<div class="row"><button class="btn soft" data-act="skip">모르겠어요</button><button class="btn" data-act="check">다음 →</button></div>`
+      : `${copy ? '' : `<div class="row"><button class="tool" data-act="hint">💡 힌트</button><button class="tool" data-act="say">${ICON_SOUND}발음</button></div>`}
+         <button class="btn" data-act="check">확인</button>`);
+  const inp = $('ans'); inp.focus();
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
+}
+let busy = false;
+function check() {
+  if (busy) return;
+  const w = curW(), inp = $('ans'), typed = inp.value;
+  if (run.mode === 'test') {
+    if (!typed.trim()) { $('fb').textContent = '모르면 \'모르겠어요\'를 눌러요'; return; }
+    if (!isRight(w, typed)) run.wrong.push({ w, typed });
+    return nextQ();
+  }
+  if (!typed.trim()) return inp.focus();
+  if (run.phase === 'copy') {
+    if (isRight(w, typed)) { run.queue.push(w); run.phase = 'ask'; run.hint = false; return nextQ(); }  // 틀린 단어는 끝에서 한 번 더
+    inp.classList.add('bad'); inp.select(); return;
+  }
+  if (isRight(w, typed)) {
+    if (!run.missed.has(w.key)) { run.firstTry.add(w.key); if (run.mode === 'miss') clearMiss(w); }
+    run.got.add(w.key); progress();
+    inp.classList.add('ok'); $('fb').className = 'fb ok'; $('fb').innerHTML = `정답! ✓<span class="right">${esc(w.en)}</span>`;
+    say(baseForm(w)); busy = true;
+    setTimeout(() => { busy = false; if (run && curW() === w) { run.hint = false; nextQ(); } }, 1100);
+    return;
+  }
+  run.missed.add(w.key); addMiss(w);
+  run.phase = 'copy'; renderQ(); say(baseForm(w));
+}
+function nextQ() {
+  run.pos++; run.phase = 'ask';
+  if (run.pos >= run.queue.length) return finish();
+  renderQ();
+}
+function finish() {
+  hush();
+  $('rBar').style.width = '100%'; $('rProg').textContent = `${run.total} / ${run.total}`;
+  if (run.mode === 'learn') {
+    $('rBody').innerHTML = `<div class="res ok"><span class="big">다 봤어요! 🎉</span><span class="msg">이제 ② 쓰기 연습을 해 봐요</span></div>
+      <button class="btn" data-act="to-practice">쓰기 연습 하기</button><button class="btn soft" data-act="home">처음으로</button>`;
+    return;
+  }
+  if (run.mode === 'test') return testResult(run.wrong, 'test');
+  const left = run.mode === 'miss' ? missList().length : 0;
+  $('rBody').innerHTML = `<div class="res ok"><span class="big">끝! 🎉</span>
+      <span class="msg">${run.total}개 중 ${run.firstTry.size}개를 한 번에 맞혔어요</span>
+      ${run.mode === 'miss' ? `<span class="msg">${left ? `틀린 단어 ${left}개가 남았어요` : '틀린 단어를 다 맞혔어요!'}</span>` : ''}</div>
+    ${run.mode === 'practice' ? '<button class="btn" data-act="to-test">모의시험 보기</button>' : ''}
+    <button class="btn soft" data-act="again-run">한 번 더</button><button class="btn soft" data-act="home">처음으로</button>`;
+}
+// 시험 결과 (모의시험 · 종이 시험지 공통). 이번 숙제 단어 전체로 본 시험일 때만 통과 기록.
+function testResult(wrong, mode) {
+  const n = run.total, nw = wrong.length, ok = nw <= PASS_MAX_WRONG, key = pairKey(run.pair);
+  wrong.forEach((x) => addMiss(x.w));
+  const log = store.get('log', []);
+  log.unshift({ at: nowStr(), pair: key, mode, n, wrong: wrong.map((x) => x.w.en) });
+  store.set('log', log.slice(0, 100));
+  if (ok) { const d = store.get('done', {}); d[key] = { at: nowStr(), wrong: nw, mode }; store.set('done', d); }
+  run.lastWrong = wrong.map((x) => x.w);
+  $('rBody').innerHTML = `<div class="res ${ok ? 'ok' : 'bad'}"><span class="big">${n - nw} / ${n}</span>
+      <span class="msg">${nw === 0 ? '하나도 안 틀렸어요! 최고! 🏆' : ok ? `${nw}개 틀렸지만 통과! 🎉` : `${nw}개 틀렸어요. 3개 이상이면 재시험이에요 💪`}</span></div>
+    ${nw ? `<section class="card"><h2>틀린 단어</h2>${wrong.map((x) => `<div class="wr"><span class="ko">${esc(x.w.ko)}</span>
+      <span class="en">${esc(x.w.en)}</span>${x.typed ? `<span class="mine">${esc(x.typed)}</span>` : ''}</div>`).join('')}</section>
+      <button class="btn warnb" data-act="drill">틀린 단어 연습하기</button>` : ''}
+    <button class="btn soft" data-act="again-run">시험 다시 보기</button><button class="btn soft" data-act="home">처음으로</button>`;
+}
+
+/* ----- 종이 시험지: 한국어만 보고 공책에 쓰기 → 정답 보며 O/X ----- */
+function renderPaper() {
+  $('rProg').textContent = `${run.total}단어`; $('rBar').style.width = '0';
+  const grading = run.phase === 'grade';
+  if (grading) run.ox = run.ox || run.queue.map(() => 'o');
+  $('rBody').innerHTML = (grading
+      ? '<p class="note">공책과 비교해서 틀린 건 ✗를 눌러요. 철자가 하나라도 다르면 ✗예요.</p>'
+      : '<p class="note">공책에 번호와 영어 단어를 써요. 다 쓰면 아래 \'채점하기\'를 눌러요.</p>') +
+    `<section class="card paper">${run.queue.map((w, i) => `<div class="pr"><span class="no">${i + 1}</span>
+      <span class="ko">${esc(w.ko)}<small>${esc(posKo(w.pos))}</small>${grading ? `<span class="en">${esc(w.en)}</span>` : ''}</span>
+      ${grading ? `<span class="ox"><button data-ox="o" data-i="${i}" class="${run.ox[i] === 'o' ? 'on' : ''}" aria-label="${i + 1}번 맞음">O</button><button data-ox="x" data-i="${i}" class="${run.ox[i] === 'x' ? 'on' : ''}" aria-label="${i + 1}번 틀림">✗</button></span>` : ''}</div>`).join('')}</section>` +
+    (grading ? `<button class="btn" data-act="paper-done">채점 끝 (틀린 것 ${run.ox.filter((x) => x === 'x').length}개)</button>`
+             : '<button class="btn" data-act="paper-grade">다 썼어요 → 채점하기</button>');
+}
+
+$('rBody').addEventListener('click', (e) => {
+  const t = e.target, a = t.closest('[data-act]');
+  const ox = t.closest('[data-ox]');
+  if (ox) { run.ox[+ox.dataset.i] = ox.dataset.ox; const y = window.scrollY; renderPaper(); window.scrollTo(0, y); return; }
+  if (!a) return;
+  const act = a.dataset.act;
+  if (act === 'home') return goHome();
+  if (act === 'open') { run.phase = 'open'; return renderQ(); }
+  if (act === 'know') { run.got.add(curW().key); run.phase = 'ask'; return nextQ(); }
+  if (act === 'again') { run.queue.push(curW()); run.phase = 'ask'; return nextQ(); }
+  if (act === 'say') { say(baseForm(curW())); const i = $('ans'); if (i) i.focus(); return; }
+  if (act === 'hint') { run.hint = true; const v = $('ans').value; renderQ(); $('ans').value = v; return; }
+  if (act === 'check') return check();
+  if (act === 'skip') { run.wrong.push({ w: curW(), typed: '' }); return nextQ(); }
+  if (act === 'paper-grade') { run.phase = 'grade'; renderPaper(); return window.scrollTo(0, 0); }
+  if (act === 'paper-done') { window.scrollTo(0, 0); return testResult(run.queue.filter((w, i) => run.ox[i] === 'x').map((w) => ({ w, typed: '' })), 'paper'); }
+  if (act === 'drill') { const ws = run.lastWrong; startRun('practice', ws); return window.scrollTo(0, 0); }
+  if (act === 'again-run') { startRun(run.mode); return window.scrollTo(0, 0); }
+  if (act === 'to-practice' || act === 'to-test') { location.replace('#' + act.slice(3)); return; }
+});
+
+/* ===================== 부모님 칸 (GUM과 같은 비밀번호) ===================== */
+let unlocked = false;
+let pinMode = 'enter', pinBuf = '', pinFirst = '';
+function openPin(mode) {
+  pinMode = mode || (pinGet() ? 'enter' : 'new');
+  pinBuf = ''; pinFirst = '';
+  $('sheet').setAttribute('aria-label', '부모님 비밀번호');
+  $('sheet').innerHTML = `
+    <div class="wt"><div><h2>🔒 부모님 칸</h2><div class="meta" id="pinTitle"></div></div>
+      <button class="close" data-act="close" aria-label="닫기">✕</button></div>
+    <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+    <div class="pin-msg" id="pinMsg"></div>
+    <div class="pad">${['1','2','3','4','5','6','7','8','9','','0','⌫'].map((k) => k ? `<button data-key="${k}" aria-label="${k === '⌫' ? '지우기' : k}">${k}</button>` : '<span></span>').join('')}</div>`;
+  $('sheetBg').hidden = false;
+  pinDraw();
+}
+function pinDraw(msg, err) {
+  $('pinTitle').textContent = pinMode === 'enter' ? '비밀번호 4자리를 눌러 주세요 (GUM과 같아요)'
+    : pinFirst ? '한 번 더 눌러 주세요' : '새 비밀번호 4자리를 정해 주세요 (이 기기에만 저장돼요)';
+  [...$('pinDots').children].forEach((d, i) => d.classList.toggle('on', i < pinBuf.length));
+  $('pinMsg').textContent = msg || ''; $('pinMsg').className = 'pin-msg' + (err ? ' err' : '');
+}
+function pinKey(k) {
+  if (k === '⌫') { pinBuf = pinBuf.slice(0, -1); return pinDraw(); }
+  if (pinBuf.length >= 4) return;
+  pinBuf += k; pinDraw();
+  if (pinBuf.length < 4) return;
+  setTimeout(() => {
+    if (pinMode === 'enter') {
+      if (pinBuf === pinGet()) { closeSheet(); unlockParent(); }
+      else { pinBuf = ''; pinDraw('비밀번호가 달라요', true); }
+    } else if (!pinFirst) { pinFirst = pinBuf; pinBuf = ''; pinDraw(); }
+    else if (pinBuf === pinFirst) { pinSet(pinBuf); closeSheet(); unlockParent(); setStatus('비밀번호를 저장했어요.'); }
+    else { pinFirst = ''; pinBuf = ''; pinDraw('두 번 누른 숫자가 달라요. 처음부터 다시 정해 주세요.', true); }
+  }, 120);
+}
+function closeSheet() { $('sheetBg').hidden = true; $('sheet').innerHTML = ''; }
+$('sheetBg').addEventListener('click', (e) => {
+  if (e.target === $('sheetBg') || e.target.closest('[data-act="close"]')) return closeSheet();
+  const k = e.target.closest('[data-key]'); if (k) pinKey(k.dataset.key);
+});
+function unlockParent() {
+  unlocked = true;
+  $('bLock').innerHTML = `${ICON_LOCK}부모님 칸 잠그기`;
+  renderParent();
+  $('parent').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function renderParent() {
+  const cur = curPair()[0].id;
+  const log = store.get('log', []).slice(0, 20);
+  const wc = store.get('wc', {});
+  const top = Object.entries(wc).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, n]) => [WORDS[k], n]).filter((x) => x[0]);
+  const opts = STORIES.slice(0, -1).map((s, i) => { const p = [s, STORIES[i + 1]];
+    return `<option value="${s.id}"${s.id === cur ? ' selected' : ''}>${esc(pairName(p))}</option>`; }).join('');
+  $('parent').innerHTML = `<h2><span>🔒 부모님 칸</span></h2>
+    <h3>이번 숙제 바꾸기</h3>
+    <select id="selCur" aria-label="이번 숙제 스토리">${opts}</select>
+    <button class="small-btn" id="bSetCur" style="align-self:flex-start">이걸로 바꾸기</button>
+    <p class="note">모의시험(또는 종이 시험지)에서 ${PASS_MAX_WRONG}개까지 틀리면 '통과'로 표시돼요. 통과 뒤 '다음 숙제로' 버튼을 누르면 한 스토리씩 넘어가요.</p>
+    <h3>시험 기록 (최근 20개)</h3>
+    ${log.length ? log.map((l) => { const nw = l.wrong.length, ok = nw <= PASS_MAX_WRONG;
+      return `<div class="log"><span>${esc(l.at)} · ${l.mode === 'paper' ? '종이' : '앱'} · ${esc(l.pair.replace(/m(\d+)s(\d+)/g, 'M$1 S$2'))}</span>
+        <span><b class="${ok ? 'ok' : 'bad'}">${l.n - nw}/${l.n} ${ok ? '통과' : '재시험'}</b></span>
+        ${nw ? `<span class="ws">틀림: ${esc(l.wrong.join(', '))}</span>` : ''}</div>`; }).join('') : '<p class="note">아직 기록이 없어요.</p>'}
+    <h3>자주 틀린 단어</h3>
+    ${top.length ? top.map(([w, n]) => `<div class="log"><span><b>${esc(w.en)}</b> · ${esc(w.ko)} <span class="ws">(${n}번 · M${w.story.m} S${w.story.s})</span></span></div>`).join('') : '<p class="note">아직 없어요.</p>'}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button class="small-btn" data-relock>잠그기</button><button class="small-btn" data-repin>비밀번호 바꾸기</button>
+      <button class="small-btn" data-clearmiss>틀린 단어 모음 비우기</button></div>`;
+  $('parent').hidden = false;
+}
+function lockParent() {
+  unlocked = false;
+  $('parent').hidden = true; $('parent').innerHTML = '';
+  $('bLock').innerHTML = `${ICON_LOCK}부모님`;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); if (unlocked) lockParent(); } });
+
+route();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('../sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

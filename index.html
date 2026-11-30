@@ -29,6 +29,8 @@
   --book-soft: #D9E8FA;
   --grammar: #2F9E6E;
   --grammar-soft: #D7F0E3;
+  --voca: #7B4FD6;
+  --voca-soft: #ECE4FB;
   --font-display: "Jua", "Noto Sans KR", system-ui, sans-serif;
   --font-body: "Noto Sans KR", system-ui, -apple-system, "Malgun Gothic", sans-serif;
   color-scheme: light;
@@ -36,13 +38,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0F1726; --surface: #18233A; --ink: #EAF0F8; --muted: #9AA9BF; --line: #2A3854;
-    --listen: #FFC233; --book: #6AAEFF; --book-soft: #1E3657; --grammar: #4CC38F; --grammar-soft: #173A2C;
+    --listen: #FFC233; --book: #6AAEFF; --book-soft: #1E3657; --grammar: #4CC38F; --grammar-soft: #173A2C; --voca: #A98BFF; --voca-soft: #2C2350;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0F1726; --surface: #18233A; --ink: #EAF0F8; --muted: #9AA9BF; --line: #2A3854;
-  --listen: #FFC233; --book: #6AAEFF; --book-soft: #1E3657; --grammar: #4CC38F; --grammar-soft: #173A2C;
+  --listen: #FFC233; --book: #6AAEFF; --book-soft: #1E3657; --grammar: #4CC38F; --grammar-soft: #173A2C; --voca: #A98BFF; --voca-soft: #2C2350;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -82,6 +84,8 @@ h1 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 400; font-s
 .book .ico { background: var(--surface); }
 .grammar { background: var(--grammar-soft); color: var(--grammar); }
 .grammar .ico { background: var(--surface); }
+.voca { background: var(--voca-soft); color: var(--voca); }
+.voca .ico { background: var(--surface); }
 
 .card[aria-disabled="true"] { cursor: default; border-color: var(--line); background: var(--surface); color: var(--muted); box-shadow: none; }
 .card[aria-disabled="true"]:active { transform: none; }
@@ -107,6 +111,8 @@ const ITEMS = [
     icon: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M19 19v2H6"/>' },
   { key: 'grammar', name: 'GUM', href: 'grammar/', ready: true,
     icon: '<path d="M5 19l5-14 5 14M7 14h6"/><path d="M17 12h4M19 10v4"/>' },
+  { key: 'voca',    name: 'Voca', href: 'voca/', ready: true,
+    icon: '<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/><path d="M6.5 17l3-7 3 7M7.6 14.5h3.8"/>' },
 ];
 
 // 리스닝 카드 아래에 마지막으로 듣던 단원을 보여 준다 (리스닝 화면이 저장한 값).
@@ -142,8 +148,22 @@ const arrow = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentCo
 
 const menu = document.getElementById('menu');
 menu.style.cssText = 'display:flex;flex-direction:column;gap:16px';
+// Voca 카드 아래에 이번 숙제 스토리를 보여 준다 (Voca 화면이 저장한 값, 처음엔 Module 4 Story 3 + 4).
+function lastVoca() {
+  try {
+    const id = JSON.parse(localStorage.getItem('voca_cur') || '"m4s3"');
+    const m = /^m(\d+)s(\d+)$/.exec(id);
+    if (!m) return '단어 쓰기 연습';
+    let mo = +m[1], s = +m[2], m2 = mo, s2 = s + 1;
+    if (s2 > 5) { m2 = mo + 1; s2 = 1; }
+    const done = JSON.parse(localStorage.getItem('voca_done') || '{}')[`m${mo}s${s}+m${m2}s${s2}`];
+    const name = m2 === mo ? `M${mo} · Story ${s} + ${s2}` : `M${mo} S${s} + M${m2} S${s2}`;
+    return `${done ? '✓ 통과' : '이번 숙제'} · ${name}`;
+  } catch { return '단어 쓰기 연습'; }
+}
+
 for (const it of ITEMS) {
-  const desc = it.key === 'listen' ? lastListening() : it.key === 'book' ? lastBook() : it.key === 'grammar' ? lastGrammar() : '';
+  const desc = it.key === 'listen' ? lastListening() : it.key === 'book' ? lastBook() : it.key === 'grammar' ? lastGrammar() : it.key === 'voca' ? lastVoca() : '';
   const a = document.createElement('a');
   a.className = `card ${it.key}`;
   if (it.ready) a.href = it.href;
