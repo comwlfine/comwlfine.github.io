@@ -77,6 +77,9 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 3
 .lrow .tt { flex: 1; min-width: 0; }
 .lrow .no { display: block; font-size: 13px; color: var(--muted); font-weight: 700; }
 .lrow .ttl { display: block; font-weight: 700; font-size: 17px; line-height: 1.3; }
+/* 문법 이름(한국어): 접지 않고 항상 보임 */
+.ko-name { display: block; font-size: 14px; line-height: 1.4; font-weight: 500; color: var(--kr); word-break: keep-all; overflow-wrap: anywhere; }
+.lhead .ko-name { font-size: 16px; margin-top: 4px; }
 .lrow .pg { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
 .lrow .ck { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; color: transparent; font-weight: 700; }
 .lrow.done .ck { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -99,7 +102,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 3
 .sec-h { margin: 10px 0 -4px 4px; font-family: var(--font-display); font-weight: 400; font-size: 24px; scroll-margin-top: 12px; }
 .ex { margin: 0; padding: 8px 12px; border-left: 4px solid var(--accent); background: var(--bg); border-radius: 0 10px 10px 0; display: flex; flex-direction: column; gap: 4px; }
 .card ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
-.tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tbl { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 15px; }
 .tbl th, .tbl td { border: 1.5px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 .tbl th { background: var(--bg); font-weight: 700; }
 
@@ -381,7 +384,7 @@ function renderList() {
     html += `<button class="lrow${done ? ' done' : ''}${l.n === next ? ' next' : ''}" data-n="${l.n}">
       <span class="em" aria-hidden="true">${l.emoji || '📘'}</span>
       <span class="tt"><span class="no">Lesson ${l.n}${l.n === next ? '<span class="tag">다음 숙제</span>' : ''}</span>
-        <span class="ttl">${esc(l.title)}</span><span class="pg">${esc(l.topic)} · ${esc(l.pages)}쪽</span></span>
+        <span class="ttl">${esc(l.title)}</span><span class="ko-name">${esc(l.ko)}</span><span class="pg">${esc(l.topic)} · ${esc(l.pages)}쪽</span></span>
       <span class="ck" aria-label="${done ? '다 했어요' : '아직'}">✓</span></button>`;
   }
   $('lessons').innerHTML = html || '<p class="sub">아직 켜진 레슨이 없어요.</p>';
@@ -434,7 +437,7 @@ function renderLesson() {
   const l = lesson;
   const h = [];
   h.push(`<header class="lhead"><div class="no">${esc(DATA.units[l.unit] || '')} · Lesson ${l.n} · ${esc(l.pages)}쪽</div>
-    <h1>${l.emoji || ''} ${esc(l.title)}</h1><div class="topic">Today’s story: <b>${esc(l.topic)}</b></div></header>`);
+    <h1>${l.emoji || ''} ${esc(l.title)}</h1><div class="ko-name">${esc(l.ko)}</div><div class="topic">Today’s story: <b>${esc(l.topic)}</b></div></header>`);
   h.push(`<nav class="jump" aria-label="바로 가기"><a href="#" data-jump="sGrammar">Grammar</a><a href="#" data-jump="sWords">Words</a><a href="#" data-jump="sRead">Reading</a></nav>`);
 
   // 문법

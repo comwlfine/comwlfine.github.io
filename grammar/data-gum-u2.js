@@ -2,7 +2,7 @@
 window.GUM.lessons.push(
   /* ───────────────────────── Lesson 18 ───────────────────────── */
   {
-    n: 18, unit: 2, on: true, title: "Personal and Possessive Pronouns", ko: "인칭대명사·소유대명사", emoji: "🦭", topic: "Walruses", pages: "49~50",
+    n: 18, unit: 2, on: true, title: "Personal and Possessive Pronouns", ko: "인칭대명사와 소유대명사", emoji: "🦭", topic: "Walruses", pages: "49~50",
     big: { en: ["A personal pronoun takes the place of a noun: I, me, you, we, us, he, him, she, her, they, them, it.", "A possessive pronoun shows who owns something: my, your, his, her, its, our, their."],
            ko: "인칭대명사는 이름 대신 쓰는 말, 소유대명사는 ‘누구의 것’인지 알려 주는 말이에요." },
     parts: [
@@ -94,7 +94,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 19 ───────────────────────── */
   {
-    n: 19, unit: 2, on: true, title: "Action Verbs and Linking Verbs", ko: "동작동사·연결동사", emoji: "🦎", topic: "Chameleons", pages: "51~52",
+    n: 19, unit: 2, on: true, title: "Action Verbs and Linking Verbs", ko: "동작동사와 연결동사", emoji: "🦎", topic: "Chameleons", pages: "51~52",
     big: { en: ["An action verb tells what the subject does.", "A linking verb links the subject to words that tell what it is or what it is like."],
            ko: "동작동사는 ‘무엇을 하는지’, 연결동사는 주어가 ‘무엇인지·어떤지’를 이어 줘요." },
     parts: [
@@ -182,7 +182,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 20 ───────────────────────── */
   {
-    n: 20, unit: 2, on: true, title: "Main Verbs and Helping Verbs", ko: "본동사·조동사", emoji: "🐜", topic: "Giant Anteaters", pages: "53~54",
+    n: 20, unit: 2, on: true, title: "Main Verbs and Helping Verbs", ko: "본동사와 조동사", emoji: "🐜", topic: "Giant Anteaters", pages: "53~54",
     big: { en: ["The main verb is the most important verb in a sentence.", "A helping verb comes before the main verb and helps it."],
            ko: "본동사는 문장에서 가장 중요한 동사, 조동사(helping verb)는 그 앞에서 도와주는 동사예요." },
     parts: [
@@ -267,7 +267,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 21 ───────────────────────── */
   {
-    n: 21, unit: 2, on: true, title: "Modal Auxiliaries", ko: "조동사의 뜻(허락·능력·의무·가능성)", emoji: "🐶", topic: "Animal Shelters", pages: "55~56",
+    n: 21, unit: 2, on: true, title: "Modal Auxiliaries", ko: "법조동사(can, may, must 등)", emoji: "🐶", topic: "Animal Shelters", pages: "55~56",
     big: { en: ["Some helping verbs add a special meaning: permission, ability, duty, or possibility.", "These helping verbs are called modal auxiliaries."],
            ko: "can, may, must 같은 조동사는 ‘허락·능력·의무·가능성’ 같은 특별한 뜻을 더해 줘요." },
     parts: [
@@ -357,7 +357,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 22 ───────────────────────── */
   {
-    n: 22, unit: 2, on: true, title: "Adjectives and Adverbs", ko: "형용사·부사", emoji: "🦔", topic: "Armadillos", pages: "57~58",
+    n: 22, unit: 2, on: true, title: "Adjectives and Adverbs", ko: "형용사와 부사", emoji: "🦔", topic: "Armadillos", pages: "57~58",
     big: { en: ["An adjective describes a noun or pronoun. It tells what something is like.", "An adverb often ends in -ly. It tells how or how often something is done."],
            ko: "형용사는 명사를 꾸며 ‘어떤’인지, 부사(주로 -ly)는 동사를 꾸며 ‘어떻게·얼마나 자주’인지 알려 줘요." },
     parts: [

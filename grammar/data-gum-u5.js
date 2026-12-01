@@ -162,7 +162,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 51 ───────────────────────── */
   {
-    n: 51, unit: 5, on: true, title: "More Proper Nouns", ko: "고유명사 더 알아보기", emoji: "💻", topic: "Silicon Valley", pages: "139~140",
+    n: 51, unit: 5, on: true, title: "More Proper Nouns", ko: "고유명사(지명·명절·회사·상품 이름)", emoji: "💻", topic: "Silicon Valley", pages: "139~140",
     big: { en: ["Capitalize each important word in the names of places, holidays, important events, companies, and products."],
            ko: "지명, 명절, 중요한 사건, 회사, 상품 이름의 중요한 단어는 모두 대문자로 써요." },
     parts: [
@@ -243,7 +243,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 52 ───────────────────────── */
   {
-    n: 52, unit: 5, on: true, title: "Titles", ko: "제목 쓰는 법", emoji: "🎬", topic: "Computer Animation", pages: "141~142",
+    n: 52, unit: 5, on: true, title: "Titles", ko: "제목 표기법", emoji: "🎬", topic: "Computer Animation", pages: "141~142",
     big: { en: ["Underline (or italicize) book and movie titles.", "Put quotation marks around titles of songs, poems, and stories.", "Capitalize the first word, the last word, and all important words."],
            ko: "책·영화 제목은 밑줄(또는 기울임), 노래·시·이야기 제목은 따옴표. 첫 단어, 마지막 단어, 중요한 단어는 대문자예요." },
     parts: [

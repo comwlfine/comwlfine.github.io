@@ -2,7 +2,7 @@
 window.GUM.lessons.push(
   /* ───────────────────────── Lesson 25 ───────────────────────── */
   {
-    n: 25, unit: 3, on: true, title: "Your and You’re", ko: "your / you’re 구별", emoji: "⛄", topic: "Snow", pages: "71~72",
+    n: 25, unit: 3, on: true, title: "Your and You’re", ko: "소유대명사 your와 축약형 you’re(you are)", emoji: "⛄", topic: "Snow", pages: "71~72",
     big: { en: ["Your and you’re sound the same but mean different things.", "your = belongs to you · you’re = you are"],
            ko: "your는 ‘너의’, you’re는 ‘you are(너는 ~이다)’를 줄인 말이에요." },
     parts: [
@@ -80,7 +80,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 26 ───────────────────────── */
   {
-    n: 26, unit: 3, on: true, title: "Their, There, They’re", ko: "their / there / they’re 구별", emoji: "🎈", topic: "Weather Balloons", pages: "73~74",
+    n: 26, unit: 3, on: true, title: "Their, There, They’re", ko: "소유대명사 their · 부사 there · 축약형 they’re", emoji: "🎈", topic: "Weather Balloons", pages: "73~74",
     big: { en: ["their = belonging to them", "there = in that place", "they’re = they are"],
            ko: "their(그들의), there(거기에), they’re(they are) — 소리는 같고 뜻은 달라요." },
     parts: [
@@ -162,7 +162,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 27 ───────────────────────── */
   {
-    n: 27, unit: 3, on: true, title: "Its and It’s", ko: "its / it’s 구별", emoji: "🌀", topic: "Hurricanes", pages: "75~76",
+    n: 27, unit: 3, on: true, title: "Its and It’s", ko: "소유대명사 its와 축약형 it’s(it is)", emoji: "🌀", topic: "Hurricanes", pages: "75~76",
     big: { en: ["its = belonging to it (no apostrophe!)", "it’s = it is"],
            ko: "its는 ‘그것의’, it’s는 ‘it is’를 줄인 말이에요." },
     parts: [
@@ -241,7 +241,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 28 ───────────────────────── */
   {
-    n: 28, unit: 3, on: true, title: "Forms of Be", ko: "be동사의 모양", emoji: "🌍", topic: "Earth’s Atmosphere", pages: "77~78",
+    n: 28, unit: 3, on: true, title: "Forms of Be", ko: "be동사의 형태 변화", emoji: "🌍", topic: "Earth’s Atmosphere", pages: "77~78",
     big: { en: ["Be changes its form to match the subject: am, is, are, was, were.", "Use has or have with been."],
            ko: "be동사는 주어에 맞춰 am, is, are, was, were로 바뀌고, been 앞에는 has나 have를 써요." },
     parts: [
@@ -322,7 +322,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 29 ───────────────────────── */
   {
-    n: 29, unit: 3, on: true, title: "Good and Well", ko: "good / well 구별", emoji: "🌵", topic: "Death Valley", pages: "79~80",
+    n: 29, unit: 3, on: true, title: "Good and Well", ko: "형용사 good과 부사 well", emoji: "🌵", topic: "Death Valley", pages: "79~80",
     big: { en: ["Good is an adjective. It describes a noun.", "Well is an adverb. It describes a verb."],
            ko: "good은 명사를 꾸미는 형용사, well은 동사를 꾸미는 부사예요." },
     parts: [
@@ -402,7 +402,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 30 ───────────────────────── */
   {
-    n: 30, unit: 3, on: true, title: "Doesn’t and Don’t", ko: "doesn’t / don’t 구별", emoji: "🌈", topic: "Rainbows", pages: "81~82",
+    n: 30, unit: 3, on: true, title: "Doesn’t and Don’t", ko: "부정 축약형 doesn’t와 don’t", emoji: "🌈", topic: "Rainbows", pages: "81~82",
     big: { en: ["doesn’t = does not → with one thing, and with he, she, it", "don’t = do not → with more than one, and with I, you, we, they"],
            ko: "하나·he·she·it에는 doesn’t, 여럿·I·you·we·they에는 don’t를 써요." },
     parts: [
@@ -564,7 +564,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 32 ───────────────────────── */
   {
-    n: 32, unit: 3, on: true, title: "Two, Too, To", ko: "two / too / to 구별", emoji: "🌪️", topic: "Tornadoes", pages: "85~86",
+    n: 32, unit: 3, on: true, title: "Two, Too, To", ko: "동음이의어 two · too · to", emoji: "🌪️", topic: "Tornadoes", pages: "85~86",
     big: { en: ["two = the number 2", "too = also, or more than enough", "to = toward (and before a verb: to go)"],
            ko: "two는 숫자 2, too는 ‘~도, 너무’, to는 ‘~로, ~하기 위해’예요." },
     parts: [
@@ -642,7 +642,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 33 ───────────────────────── */
   {
-    n: 33, unit: 3, on: true, title: "Irregular Verbs: Throw and Catch", ko: "불규칙동사 throw·catch", emoji: "⚾", topic: "Tornado Safety", pages: "87~88",
+    n: 33, unit: 3, on: true, title: "Irregular Verbs: Throw and Catch", ko: "불규칙동사 throw와 catch", emoji: "⚾", topic: "Tornado Safety", pages: "87~88",
     big: { en: ["Irregular verbs don’t add -ed in the past.", "throw → threw → (have) thrown · catch → caught → (have) caught"],
            ko: "불규칙동사는 과거형에 -ed를 붙이지 않아요. throw-threw-thrown, catch-caught-caught." },
     parts: [
@@ -720,7 +720,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 34 ───────────────────────── */
   {
-    n: 34, unit: 3, on: true, title: "More Irregular Verbs", ko: "불규칙동사 더 알아보기", emoji: "🚢", topic: "The Edmund Fitzgerald", pages: "89~90",
+    n: 34, unit: 3, on: true, title: "More Irregular Verbs", ko: "여러 가지 불규칙동사", emoji: "🚢", topic: "The Edmund Fitzgerald", pages: "89~90",
     big: { en: ["Many common verbs are irregular: sit, tell, leave, blow, find, hit, go …", "Memorize the past form and the form used with have."],
            ko: "sit, tell, leave, blow, find, hit, go 같은 자주 쓰는 동사도 불규칙이에요. 과거형과 have 형태를 외워요." },
     parts: [
@@ -799,7 +799,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 35 ───────────────────────── */
   {
-    n: 35, unit: 3, on: true, title: "Reflexive and Indefinite Pronouns", ko: "재귀대명사·부정대명사", emoji: "🛰️", topic: "Weather Satellites", pages: "91~92",
+    n: 35, unit: 3, on: true, title: "Reflexive and Indefinite Pronouns", ko: "재귀대명사와 부정대명사(不定: 정해지지 않은)", emoji: "🛰️", topic: "Weather Satellites", pages: "91~92",
     big: { en: ["A reflexive pronoun (myself, yourself, ourselves …) refers back to the subject.", "An indefinite pronoun (anyone, nobody, someone …) talks about people or things that are not named."],
            ko: "재귀대명사(-self)는 주어 자신을 다시 가리키고, 부정대명사(anyone, nobody…)는 누구인지 정하지 않은 사람·것을 말해요." },
     parts: [

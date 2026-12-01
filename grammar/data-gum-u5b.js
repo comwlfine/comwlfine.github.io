@@ -80,7 +80,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 56 ───────────────────────── */
   {
-    n: 56, unit: 5, on: true, title: "Commas in Compound Sentences", ko: "중문의 쉼표", emoji: "♟️", topic: "Deep Blue vs. Kasparov", pages: "149~150",
+    n: 56, unit: 5, on: true, title: "Commas in Compound Sentences", ko: "중문의 쉼표(등위접속사 앞)", emoji: "♟️", topic: "Deep Blue vs. Kasparov", pages: "149~150",
     big: { en: ["A compound sentence is two simple sentences joined by and, or, or but.", "Use a comma before the conjunction."],
            ko: "중문은 두 개의 단순한 문장을 and, or, but으로 이은 문장이에요. 접속사 앞에 쉼표!" },
     parts: [

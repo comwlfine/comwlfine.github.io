@@ -83,7 +83,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 44 ───────────────────────── */
   {
-    n: 44, unit: 4, on: true, title: "Negatives", ko: "부정어(이중 부정 피하기)", emoji: "🍁", topic: "Vermont", pages: "117~118",
+    n: 44, unit: 4, on: true, title: "Negatives", ko: "부정어(否定: 아니라는 뜻)와 이중 부정", emoji: "🍁", topic: "Vermont", pages: "117~118",
     big: { en: ["A negative means “no” or “not”: no, not, never, nothing, none, nowhere, nobody.", "Use only one negative in a sentence. Don’t use ain’t."],
            ko: "부정어(no, not, never, nothing, nobody…)는 한 문장에 하나만! ain’t는 쓰지 않아요." },
     parts: [
@@ -396,7 +396,7 @@ window.GUM.lessons.push(
 
   /* ───────────────────────── Lesson 48 ───────────────────────── */
   {
-    n: 48, unit: 4, on: true, title: "Comparing with Adjectives and Adverbs", ko: "형용사·부사로 비교하기", emoji: "🏠", topic: "The Iroquois League", pages: "125~126",
+    n: 48, unit: 4, on: true, title: "Comparing with Adjectives and Adverbs", ko: "형용사와 부사의 비교 표현", emoji: "🏠", topic: "The Iroquois League", pages: "125~126",
     big: { en: ["An adjective compares persons, places, or things.", "An adverb compares actions."],
            ko: "형용사로는 사람·장소·물건을, 부사로는 동작을 비교해요." },
     parts: [
