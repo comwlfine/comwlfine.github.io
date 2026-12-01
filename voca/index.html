@@ -146,6 +146,29 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 3
 .tool svg { width: 20px; height: 20px; }
 .tool.playing { background: var(--warn); color: #fff; border-color: var(--warn); }
 
+/* 고르기 퀴즈 · 철자 퍼즐 · 짝 맞추기 */
+.sec { margin: 4px 0 -4px 4px; font-size: 16px; font-weight: 700; color: var(--muted); }
+.act.locked { opacity: .65; }
+.note.err { color: var(--warn); font-weight: 700; }
+.btn.wide { width: 100%; margin-top: 10px; }
+.opts { display: grid; gap: 10px; }
+.opt { min-height: 58px; padding: 8px 14px; border-radius: 18px; background: var(--surface); border: 2px solid var(--line); font-weight: 700; font-size: 19px; word-break: keep-all; overflow-wrap: anywhere; }
+.opt.ok, .tile2.ok { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+.opt.bad, .tile2.bad { border-color: var(--warn); background: var(--warn-soft); color: var(--warn); }
+.slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
+.slots .wd { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.slots i { font-style: normal; width: 24px; height: 38px; border-bottom: 3px solid var(--muted); font-size: 24px; font-weight: 700; display: grid; place-items: center; }
+.slots i.hy { border: 0; width: 12px; }
+.slots.ok i { color: var(--ok); }
+.slots.bad i { color: var(--warn); }
+.tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.tiles button { width: 48px; height: 50px; border-radius: 14px; background: var(--surface); border: 2px solid var(--accent); font-size: 24px; font-weight: 700; padding: 0; }
+.tiles button:disabled { opacity: .2; }
+.board { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), minmax(64px, auto)); }
+.tile2 { padding: 6px 8px; border-radius: 16px; background: var(--surface); border: 2px solid var(--line); font-weight: 700; font-size: 16px; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+.tile2.on { border-color: var(--accent); background: var(--accent-soft); }
+.tile2.gone { visibility: hidden; }
+
 /* 결과 */
 .res { border-radius: 24px; padding: 20px 18px; text-align: center; display: flex; flex-direction: column; gap: 6px; }
 .res.ok { background: var(--ok-soft); color: var(--ok); }
@@ -215,6 +238,9 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 3
   h1 { font-size: 40px; }
   .hw .ttl { font-size: 32px; }
   .acts { display: grid; grid-template-columns: 1fr 1fr; }
+  .opts { grid-template-columns: 1fr 1fr; }
+  .opt { font-size: 22px; min-height: 72px; }
+  .tile2 { font-size: 20px; }
   .act .nm { font-size: 20px; }
   .q { min-height: 220px; }
   .q .ko { font-size: 34px; }
@@ -273,6 +299,9 @@ const DEFAULT_START = 'm4s3';        // 처음 열었을 때의 숙제 (2026-11-
  * voca_log   [ { at, pair, mode, n, wrong: [단어…] } ] 시험 기록 (최근 100개)
  * voca_miss  { 단어키: true }   틀린 단어 모음 (맞히면 빠짐)
  * voca_wc    { 단어키: 틀린 횟수 }  부모님 칸 '자주 틀린 단어'
+ * voca_pday   쓰기 연습(30개 전체)을 마지막으로 끝낸 날 → 그날만 게임이 열림
+ * voca_best   { 'm4s3+m4s4': 초 } 짝 맞추기 최고 기록
+ * voca_snd    효과음 켜기/끄기 (기본 켬)
  * 비밀번호는 GUM과 같은 gum_pin 을 쓴다.
  */
 const store = {
@@ -314,6 +343,71 @@ function pairWords(p) {
   for (const s of p) for (const w of s.words) { const k = norm(baseForm(w)); if (!seen.has(k)) { seen.add(k); out.push(w); } }
   return out;
 }
+
+/* ===================== 헷갈리는 단어 가려내기 (보기·짝에 같이 나오지 않게) =====================
+ * 한국어 뜻이 겹치거나 앞 두 글자가 같은 것, 영어 앞 다섯 글자가 같은 것, 아래 비슷한 말 묶음.
+ */
+const SIMILAR = [
+  'rescue|shelter|sanctuary', 'courage|fearlessness', 'courage|dauntless|indomitable|valiantly|determined', 'horrid|hideous|gross|disgusting|brutal|harsh',
+  'strenuous|grueling|exhausted|exhausting|weary', 'banish|abandon|discard|throw away', 'adjust|adapt', 'endurance|persist', 'scowl|frown|sulk', 'timid|crestfallen',
+  'retreat|surrender|give up', 'ancient|prehistoric', 'enormous|mighty|spectacular', 'distinct|distinctive|unique', 'distinguish|identify|recognize|detect',
+  'furious|wrath|ferocious|irascible', 'glance|glimpse|peek|gaze', 'plead|persuade', 'collapse|shatter|crumbling', 'destroy|devastation',
+  'glittering|glisten|glossy|luminous', 'amazing|astonish|astonishment|astound|startle|stunned|extraordinary|wondrous|marvel|breathtaking',
+  'delightful|enchanting|exhilarating', 'elaborate|delicate|precise', 'trickster|rascal|desperado', 'taunt|teasing|sneer|disdain|despise|insult',
+  'wander|drift|scout', 'huddle|gather|assemble', 'merely|barely|scarcely|seldom', 'vital|necessary|crucial', 'decay|decompose', 'method|device',
+  'rite|tradition|custom|heritage', 'habitat|landscape|landform', 'morsel|particle|partial', 'strive|endeavor|attempt|pursuit|quest',
+  'firmly|properly|thoroughly|exactly', 'scold|punish|criticize', 'beckon|gesture|signal', 'costume|garment|fabric', 'majestic|splendor|spectacular|breathtaking|scenic',
+  'confidence|belief', 'companion|comrade', 'trench|chasm|gorge|canyon|cavern', 'awkward|clumsy', 'stubborn|defiance', 'ornery|feisty',
+  'abundant|sufficient', 'develop|establish', 'sumptuous|luscious|rich', 'instantly|swiftly|dash', 'destiny|odyssey',
+].map((x) => new Set(x.split('|')));
+const koKeys = (w) => w.ko.replace(/\([^)]*\)|[….~]/g, ' ').split(/[,;/·]/).map((x) => x.replace(/\s+/g, '')).filter(Boolean);
+function alike(a, b) {
+  const x = norm(baseForm(a)), y = norm(baseForm(b));
+  if (x === y || (x.length > 4 && y.length > 4 && x.slice(0, 5) === y.slice(0, 5))) return true;
+  const A = koKeys(a), B = koKeys(b);
+  const near = (m, n) => m === n || (m.length > 1 && n.includes(m)) || (n.length > 1 && m.includes(n)) || (m.length > 1 && n.length > 1 && m.slice(0, 2) === n.slice(0, 2));
+  return A.some((m) => B.some((n) => near(m, n))) || SIMILAR.some((g) => g.has(x) && g.has(y));
+}
+// 보기 4개: 같은 품사에서, 이번 숙제 단어를 먼저 쓰고 모자라면 전체 단어장에서 (보기끼리도 겹치지 않게)
+function choicesFor(w, pool) {
+  const out = [w], all = Object.values(WORDS);
+  const add = (list) => { for (const c of shuffle(list)) { if (out.length >= 4) return; if (out.every((o) => !alike(o, c))) out.push(c); } };
+  add(pool.filter((c) => c.pos === w.pos)); add(all.filter((c) => c.pos === w.pos)); add(all);
+  return shuffle(out);
+}
+// 짝 맞추기 판: 6쌍씩, 한 판에 헷갈리는 짝이 없게
+function makeBoards(words) {
+  const nB = Math.ceil(words.length / 6);
+  for (let t = 0; t < 300; t++) {
+    const boards = Array.from({ length: nB }, () => []);
+    let ok = true;
+    for (const w of shuffle(words)) {
+      const b = boards.filter((x) => x.length < 6 && x.every((o) => !alike(o, w))).sort((p, q) => p.length - q.length)[0];
+      if (!b) { ok = false; break; }
+      b.push(w);
+    }
+    if (ok) return boards;
+  }
+  return null;
+}
+
+/* ===================== 효과음 ===================== */
+let actx = null;
+const sndOn = () => store.get('snd', true);
+function beep(ok) {
+  if (!sndOn()) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    (ok ? [660, 880] : [220]).forEach((f, i) => {
+      const t = actx.currentTime + i * 0.09, o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = f; g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.17);
+    });
+  } catch {}
+}
+const today = () => nowStr().slice(0, 10);
+const gameOpen = () => store.get('pday', '') === today();   // 오늘 쓰기 연습(전체)을 끝냈는지
 
 /* ===================== 도우미 ===================== */
 const $ = (id) => document.getElementById(id);
@@ -407,13 +501,24 @@ function renderHome() {
       <span class="note">학원 시험을 본 뒤에 눌러요</span>` : ''}` : ''}
     <button class="pick-btn" id="bPick">🔄 숙제 스토리 바꾸기</button>
   </section>`);
-  h.push(`<div class="acts">
-    <button class="act" data-go="learn"><span class="em">🃏</span><span class="tt"><span class="nm">① 외우기</span><span class="ds">한국어 뜻 보고 떠올리기 → 영어 확인</span></span></button>
-    <button class="act" data-go="practice"><span class="em">✏️</span><span class="tt"><span class="nm">② 쓰기 연습</span><span class="ds">힌트·발음 있음 · 틀리면 따라 쓰기</span></span></button>
-    <button class="act main" data-go="test"><span class="em">📝</span><span class="tt"><span class="nm">③ 모의시험</span><span class="ds">힌트 없이 ${words.length}개 · ${PASS_MAX_WRONG}개까지 틀려도 통과</span></span></button>
-    <button class="act" data-go="paper"><span class="em">📄</span><span class="tt"><span class="nm">④ 종이 시험지</span><span class="ds">공책에 쓰고 스스로 채점</span></span></button>
-    ${miss.length ? `<button class="act miss" data-go="miss"><span class="em">🔁</span><span class="tt"><span class="nm">틀린 단어 다시 하기</span><span class="ds">맞히면 목록에서 빠져요</span></span><span class="cnt">${miss.length}</span></button>` : ''}
-  </div>`);
+  const open = gameOpen(), best = store.get('best', {})[key];
+  const act = (m, em, nm, ds, cls = '', tail = '') => `<button class="act ${cls}" data-go="${m}"><span class="em">${em}</span><span class="tt"><span class="nm">${nm}</span><span class="ds">${ds}</span></span>${tail}</button>`;
+  h.push(`<h2 class="sec">📚 공부</h2><div class="acts">
+    ${act('learn', '🃏', '① 외우기', '한국어 뜻 보고 떠올리기 → 영어 확인')}
+    ${act('choice', '🎯', '② 고르기 퀴즈', '네 개 중에서 맞는 것 고르기')}
+    ${act('puzzle', '🔤', '③ 철자 퍼즐', '섞인 글자를 순서대로 누르기')}
+    ${act('practice', '✏️', '④ 쓰기 연습', '힌트·발음 있음 · 틀리면 따라 쓰기')}
+    ${miss.length ? act('miss', '🔁', '틀린 단어 다시 하기', '맞히면 목록에서 빠져요', 'miss', `<span class="cnt">${miss.length}</span>`) : ''}
+  </div>
+  <h2 class="sec">🎮 게임</h2><div class="acts">
+    ${act('match', open ? '🧩' : '🔒', '짝 맞추기', open ? (best ? `최고 기록 ${best}초` : '한국어와 영어 짝을 빨리 찾기') : '오늘 ④ 쓰기 연습을 끝내면 열려요', open ? '' : 'locked')}
+  </div>
+  <p class="note err" id="lockMsg" role="status" hidden>먼저 ④ 쓰기 연습을 끝까지 해 주세요. 그러면 오늘 게임이 열려요!</p>
+  <h2 class="sec">📝 시험</h2><div class="acts">
+    ${act('test', '📝', '⑤ 모의시험', `힌트 없이 ${words.length}개 · ${PASS_MAX_WRONG}개까지 틀려도 통과`, 'main')}
+    ${act('paper', '📄', '⑥ 종이 시험지', '공책에 쓰고 스스로 채점')}
+  </div>
+  <button class="small-btn" id="bSnd" style="align-self:flex-start" aria-pressed="${sndOn()}">${sndOn() ? '🔔 효과음 켜짐' : '🔕 효과음 꺼짐'}</button>`);
   h.push(`<section class="card"><h2><span>📋 단어 목록</span><button class="small-btn" id="bList">${showList ? '접기' : '펼치기'}</button></h2>
     ${showList ? p.map((s) => `<h3 class="wl-h">${esc(sName(s))} · ${esc(s.title)}</h3>` +
       s.words.map((w) => `<div class="wl"><span class="ko">${esc(w.ko)}<small>${esc(posKo(w.pos))}</small></span><span class="en">${esc(w.en)}</span></div>`).join('')).join('') : ''}
@@ -425,7 +530,10 @@ function renderHome() {
 }
 $('home').addEventListener('click', (e) => {
   const t = e.target;
-  const g = t.closest('[data-go]'); if (g) { fromHome = true; location.hash = g.dataset.go; return; }
+  if (t.closest('#bSnd')) { store.set('snd', !sndOn()); beep(true); return renderHome(); }
+  const g = t.closest('[data-go]');
+  if (g && g.dataset.go === 'match' && !gameOpen()) { $('lockMsg').hidden = false; return; }
+  if (g) { fromHome = true; location.hash = g.dataset.go; return; }
   if (t.closest('#bList')) { showList = !showList; return renderHome(); }
   if (t.closest('#bNext')) {
     const p = curPair(); store.set('cur', p[1].id); renderHome(); window.scrollTo(0, 0);
@@ -438,13 +546,13 @@ $('home').addEventListener('click', (e) => {
   if (t.closest('[data-clearmiss]')) { store.set('miss', {}); renderHome(); return setStatus('틀린 단어 모음을 비웠어요.'); }
 });
 
-/* ===================== 화면 전환 (#learn #practice #test #paper #miss) ===================== */
+/* ===================== 화면 전환 (#learn #choice #puzzle #practice #match #test #paper #miss) ===================== */
 let fromHome = false;
 let run = null;
 function route() {
   hush(); closeSheet(); setStatus('');
   const mode = location.hash.slice(1);
-  if (!['learn', 'practice', 'test', 'paper', 'miss'].includes(mode) || !STORIES.length) {
+  if (!['learn', 'choice', 'puzzle', 'practice', 'match', 'test', 'paper', 'miss'].includes(mode) || (mode === 'match' && !gameOpen()) || !STORIES.length) {
     fromHome = false; run = null;
     $('vRun').hidden = true; $('vHome').hidden = false; renderHome();
     return;
@@ -460,16 +568,19 @@ function goHome() {
 document.querySelector('[data-home]').addEventListener('click', (e) => { e.preventDefault(); goHome(); });
 
 /* ===================== 문제 풀기 ===================== */
-const MODE_NAME = { learn: '🃏 외우기', practice: '✏️ 쓰기 연습', test: '📝 모의시험', paper: '📄 종이 시험지', miss: '🔁 틀린 단어' };
+const MODE_NAME = { learn: '🃏 외우기', choice: '🎯 고르기 퀴즈', puzzle: '🔤 철자 퍼즐', match: '🧩 짝 맞추기', practice: '✏️ 쓰기 연습', test: '📝 모의시험', paper: '📄 종이 시험지', miss: '🔁 틀린 단어' };
 function startRun(mode, wordsOverride) {
   const p = curPair();
   let list = wordsOverride || (mode === 'miss' ? missList() : pairWords(p));
   if (!list.length) { $('rMode').textContent = MODE_NAME[mode]; $('rProg').textContent = ''; $('rBar').style.width = '0';
     $('rBody').innerHTML = '<p class="sub" style="text-align:center">틀린 단어가 없어요! 🎉</p><button class="btn soft" data-act="home">처음으로</button>'; return; }
   run = { mode, pair: p, total: list.length, queue: mode === 'learn' ? list.slice() : shuffle(list), pos: 0,
-          phase: 'ask', wrong: [], firstTry: new Set(), got: new Set(), missed: new Set(), hint: false };
+          phase: 'ask', wrong: [], firstTry: new Set(), got: new Set(), missed: new Set(), hint: false, sub: !!wordsOverride, list, dirs: {} };
+  busy = false;
+  if (mode === 'choice') shuffle(list).forEach((w, i) => { run.dirs[w.key] = i % 2 ? 'en' : 'ko'; });   // 반은 한→영, 반은 영→한
   $('rMode').textContent = MODE_NAME[mode] + (wordsOverride ? ' (틀린 것)' : '');
   if (mode === 'paper') return renderPaper();
+  if (mode === 'match') return startMatch();
   renderQ();
 }
 const curW = () => run.queue[run.pos];
@@ -493,6 +604,8 @@ function renderQ() {
     if (open) say(baseForm(w));
     return;
   }
+  if (run.mode === 'choice') return renderChoice();
+  if (run.mode === 'puzzle') return renderPuzzle();
   const isTest = run.mode === 'test';
   const copy = run.phase === 'copy';
   $('rBody').innerHTML = qCard(w, run.hint && !copy ? `<span class="hint">${esc(hintOf(w))}</span>` : '') +
@@ -524,13 +637,118 @@ function check() {
     if (!run.missed.has(w.key)) { run.firstTry.add(w.key); if (run.mode === 'miss') clearMiss(w); }
     run.got.add(w.key); progress();
     inp.classList.add('ok'); $('fb').className = 'fb ok'; $('fb').innerHTML = `정답! ✓<span class="right">${esc(w.en)}</span>`;
-    say(baseForm(w)); busy = true;
-    setTimeout(() => { busy = false; if (run && curW() === w) { run.hint = false; nextQ(); } }, 1100);
-    return;
+    return rightThenNext(w);
   }
-  run.missed.add(w.key); addMiss(w);
+  beep(false); run.missed.add(w.key); addMiss(w);
   run.phase = 'copy'; renderQ(); say(baseForm(w));
 }
+function rightThenNext(w) {
+  const r = run; busy = true; beep(true); say(baseForm(w));
+  setTimeout(() => { if (run !== r) return; busy = false; r.hint = false; nextQ(); }, 1100);
+}
+// 고르기·퍼즐에서 맞힘 / 틀림 (틀린 단어는 끝에서 한 번 더)
+function markRight(w) { if (!run.missed.has(w.key)) run.firstTry.add(w.key); run.got.add(w.key); progress(); }
+function markWrong(w) { beep(false); if (!run.missed.has(w.key)) addMiss(w); run.missed.add(w.key); run.queue.push(w); }
+
+/* ----- 고르기 퀴즈 ----- */
+function renderChoice() {
+  const w = curW(), toEn = run.dirs[w.key] === 'ko';
+  run.opts = choicesFor(w, run.list);
+  $('rBody').innerHTML = `<div class="q"><span class="pos">${esc(posKo(w.pos))}</span>${toEn ? `<span class="ko">${esc(w.ko)}</span>` : `<span class="en">${esc(w.en)}</span>`}
+      <span class="note">${toEn ? '알맞은 영어를 골라요' : '알맞은 뜻을 골라요'}</span></div>
+    <div class="opts">${run.opts.map((o, i) => `<button class="opt" data-opt="${i}">${esc(toEn ? o.en : o.ko)}</button>`).join('')}</div><div id="after"></div>`;
+}
+function pickOpt(i) {
+  if (busy || run.phase !== 'ask') return;
+  const w = curW(), hit = run.opts[i] === w, bs = [...$('rBody').querySelectorAll('[data-opt]')];
+  run.phase = 'shown';
+  bs[run.opts.indexOf(w)].classList.add('ok');
+  if (hit) { markRight(w); return rightThenNext(w); }
+  bs[i].classList.add('bad'); markWrong(w); say(baseForm(w));
+  $('after').innerHTML = `<div class="fb bad">${esc(w.ko)}<span class="right">${esc(w.en)}</span></div><button class="btn wide" data-act="next">다음 →</button>`;
+}
+
+/* ----- 철자 퍼즐 ----- */
+function renderPuzzle() {
+  const w = curW(), letters = baseForm(w).replace(/[ -]/g, '').split('');
+  let mix = shuffle(letters);
+  for (let t = 0; t < 20 && mix.join('') === letters.join(''); t++) mix = shuffle(letters);
+  run.mix = mix; run.put = [];
+  $('rBody').innerHTML = qCard(w, '<div class="slots" id="slots"></div>') + '<div class="tiles" id="tiles"></div>' +
+    `<div id="after"><div class="row"><button class="tool" data-act="undo">⌫ 지우기</button><button class="tool" data-act="say">${ICON_SOUND}발음</button></div></div>`;
+  drawPuzzle();
+}
+function drawPuzzle(cls) {
+  let k = 0;
+  $('slots').className = 'slots' + (cls ? ' ' + cls : '');
+  $('slots').innerHTML = baseForm(curW()).split(' ').map((wd) => `<span class="wd">${wd.split('').map((c) => c === '-' ? '<i class="hy">-</i>' : `<i>${esc(run.mix[run.put[k++]] || '')}</i>`).join('')}</span>`).join('');
+  $('tiles').innerHTML = run.mix.map((c, i) => `<button data-tile="${i}" ${run.put.includes(i) ? 'disabled' : ''}>${esc(c)}</button>`).join('');
+}
+function tapTile(i) {
+  if (busy || run.phase !== 'ask' || run.put.includes(i)) return;
+  const w = curW(); run.put.push(i);
+  if (run.put.length < run.mix.length) return drawPuzzle();
+  run.phase = 'shown';
+  if (run.put.map((x) => run.mix[x]).join('') === baseForm(w).replace(/[ -]/g, '')) { drawPuzzle('ok'); markRight(w); return rightThenNext(w); }
+  drawPuzzle('bad'); markWrong(w); say(baseForm(w));
+  $('after').innerHTML = `<div class="fb bad">정답을 잘 보고, 뒤에서 다시 해 봐요<span class="right">${esc(baseForm(w))}</span></div><button class="btn wide" data-act="next">다음 →</button>`;
+}
+
+/* ----- 짝 맞추기 (6쌍씩, 시간 재기) ----- */
+function startMatch() {
+  run.boards = makeBoards(run.list); run.bi = 0; run.ms = 0;
+  if (!run.boards) { $('rBody').innerHTML = '<p class="sub">이 스토리는 뜻이 비슷한 단어가 많아 짝 맞추기를 만들 수 없어요.</p><button class="btn soft" data-act="home">처음으로</button>'; return; }
+  $('rBar').style.width = '0';
+  const r = run; let last = performance.now();
+  const iv = setInterval(() => {
+    if (run !== r || r.over) return clearInterval(iv);
+    const now = performance.now(); if (!document.hidden) r.ms += now - last; last = now;
+    matchProg();
+  }, 100);
+  renderBoard();
+}
+function matchProg() { $('rProg').textContent = `${run.bi + 1}/${run.boards.length}판 · ${Math.floor(run.ms / 1000)}초`; }
+function renderBoard() {
+  const b = run.boards[run.bi];
+  const tile = (side) => (w) => `<button class="tile2" data-side="${side}" data-mk="${w.key}">${esc(w[side])}</button>`;
+  run.sel = null; matchProg();
+  $('rBody').innerHTML = `<p class="note">한국어와 영어를 하나씩 눌러 짝을 지어요</p>
+    <div class="board" style="--rows:${b.length}">${shuffle(b).map(tile('ko')).join('')}${shuffle(b).map(tile('en')).join('')}</div>`;
+}
+function tapMatch(el) {
+  if (busy || el.classList.contains('gone')) return;
+  const prev = run.sel;
+  if (!prev || prev.dataset.side === el.dataset.side) {
+    if (prev) prev.classList.remove('on');
+    run.sel = prev === el ? null : el;
+    if (run.sel) el.classList.add('on');
+    return;
+  }
+  const r = run, w = WORDS[(el.dataset.side === 'ko' ? el : prev).dataset.mk];
+  const hit = prev.dataset.mk === el.dataset.mk, els = [prev, el];
+  prev.classList.remove('on'); run.sel = null; busy = true;
+  els.forEach((x) => x.classList.add(hit ? 'ok' : 'bad')); beep(hit);
+  if (hit) { run.got.add(w.key); $('rBar').style.width = `${(run.got.size / run.total) * 100}%`; }
+  else if (!run.missed.has(w.key)) { run.missed.add(w.key); addMiss(w); }
+  setTimeout(() => {
+    if (run !== r) return;
+    busy = false;
+    els.forEach((x) => { x.classList.remove('ok', 'bad'); if (hit) x.classList.add('gone'); });
+    if (!hit || $('rBody').querySelector('.tile2:not(.gone)')) return;
+    if (run.bi + 1 >= run.boards.length) return finishMatch();
+    run.bi++; renderBoard();
+  }, hit ? 250 : 500);
+}
+function finishMatch() {
+  run.over = true;
+  const sec = Math.round(run.ms / 100) / 10, key = pairKey(run.pair), best = store.get('best', {}), old = best[key];
+  if (!old || sec < old) { best[key] = sec; store.set('best', best); }
+  $('rProg').textContent = `${sec}초`;
+  $('rBody').innerHTML = `<div class="res ok"><span class="big">${sec}초</span><span class="msg">${!old ? '첫 기록이에요! 🎉' : sec < old ? `새 최고 기록! (전 기록 ${old}초) 🏆` : `최고 기록은 ${old}초예요`}</span>
+    <span class="msg">헷갈린 단어 ${run.missed.size}개</span></div>
+    <button class="btn" data-act="again-run">한 번 더</button><button class="btn soft" data-act="home">처음으로</button>`;
+}
+
 function nextQ() {
   run.pos++; run.phase = 'ask';
   if (run.pos >= run.queue.length) return finish();
@@ -540,15 +758,20 @@ function finish() {
   hush();
   $('rBar').style.width = '100%'; $('rProg').textContent = `${run.total} / ${run.total}`;
   if (run.mode === 'learn') {
-    $('rBody').innerHTML = `<div class="res ok"><span class="big">다 봤어요! 🎉</span><span class="msg">이제 ② 쓰기 연습을 해 봐요</span></div>
-      <button class="btn" data-act="to-practice">쓰기 연습 하기</button><button class="btn soft" data-act="home">처음으로</button>`;
+    $('rBody').innerHTML = `<div class="res ok"><span class="big">다 봤어요! 🎉</span><span class="msg">이제 ② 고르기 퀴즈를 해 봐요</span></div>
+      <button class="btn" data-act="to-choice">고르기 퀴즈 하기</button><button class="btn soft" data-act="home">처음으로</button>`;
     return;
   }
   if (run.mode === 'test') return testResult(run.wrong, 'test');
+  const fresh = run.mode === 'practice' && !run.sub && !gameOpen();
+  if (run.mode === 'practice' && !run.sub) store.set('pday', today());   // 전체 쓰기 연습을 끝낸 날 게임이 열림
   const left = run.mode === 'miss' ? missList().length : 0;
   $('rBody').innerHTML = `<div class="res ok"><span class="big">끝! 🎉</span>
       <span class="msg">${run.total}개 중 ${run.firstTry.size}개를 한 번에 맞혔어요</span>
       ${run.mode === 'miss' ? `<span class="msg">${left ? `틀린 단어 ${left}개가 남았어요` : '틀린 단어를 다 맞혔어요!'}</span>` : ''}</div>
+    ${fresh ? '<div class="pass">🔓 오늘의 게임이 열렸어요!</div>' : ''}
+    ${run.mode === 'choice' ? '<button class="btn" data-act="to-puzzle">철자 퍼즐 하기</button>' : ''}
+    ${run.mode === 'puzzle' ? '<button class="btn" data-act="to-practice">쓰기 연습 하기</button>' : ''}
     ${run.mode === 'practice' ? '<button class="btn" data-act="to-test">모의시험 보기</button>' : ''}
     <button class="btn soft" data-act="again-run">한 번 더</button><button class="btn soft" data-act="home">처음으로</button>`;
 }
@@ -588,6 +811,9 @@ $('rBody').addEventListener('click', (e) => {
   const t = e.target, a = t.closest('[data-act]');
   const ox = t.closest('[data-ox]');
   if (ox) { run.ox[+ox.dataset.i] = ox.dataset.ox; const y = window.scrollY; renderPaper(); window.scrollTo(0, y); return; }
+  const op = t.closest('[data-opt]'); if (op) return pickOpt(+op.dataset.opt);
+  const tl = t.closest('[data-tile]'); if (tl) return tapTile(+tl.dataset.tile);
+  const mk = t.closest('[data-mk]'); if (mk) return tapMatch(mk);
   if (!a) return;
   const act = a.dataset.act;
   if (act === 'home') return goHome();
@@ -601,8 +827,10 @@ $('rBody').addEventListener('click', (e) => {
   if (act === 'paper-grade') { run.phase = 'grade'; renderPaper(); return window.scrollTo(0, 0); }
   if (act === 'paper-done') { window.scrollTo(0, 0); return testResult(run.queue.filter((w, i) => run.ox[i] === 'x').map((w) => ({ w, typed: '' })), 'paper'); }
   if (act === 'drill') { const ws = run.lastWrong; startRun('practice', ws); return window.scrollTo(0, 0); }
+  if (act === 'next') return nextQ();
+  if (act === 'undo') { if (!busy && run.phase === 'ask') { run.put.pop(); drawPuzzle(); } return; }
   if (act === 'again-run') { startRun(run.mode); return window.scrollTo(0, 0); }
-  if (act === 'to-practice' || act === 'to-test') { location.replace('#' + act.slice(3)); return; }
+  if (act.startsWith('to-')) { location.replace('#' + act.slice(3)); return; }
 });
 
 /* ===================== 부모님 칸 (GUM과 같은 비밀번호) ===================== */
