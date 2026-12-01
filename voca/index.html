@@ -249,6 +249,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 3
   <div class="top"><span class="mode" id="rMode"></span><span class="prog" id="rProg"></span></div>
   <div class="bar"><i id="rBar"></i></div>
   <div id="rBody" style="display:flex;flex-direction:column;gap:inherit"></div>
+  <div class="status err" id="sayMsg" role="status"></div>
 </main>
 
 <div class="sheet-bg" id="sheetBg" hidden>
@@ -322,14 +323,57 @@ function nowStr() { const d = new Date(), z = (n) => String(n).padStart(2, '0');
 function setStatus(msg, err) { $('status').textContent = msg; $('status').className = 'status' + (err ? ' err' : ''); }
 
 /* ===================== 발음 (아이 앱은 AndroidTTS, 브라우저는 speechSynthesis) ===================== */
+// 실패를 조용히 넘기지 않는다: 폰 음성이 준비될 때까지 3초쯤 다시 시도하고, 그래도 안 되면 문제 화면에 이유를 보여 준다.
+let sayTok = 0, sayTimer = 0;
+function sayMsg(msg) { $('sayMsg').textContent = msg || ''; }
+function sayReset() { sayTok++; clearTimeout(sayTimer); sayMsg(''); }
 function say(text) {
   text = String(text || '').trim(); if (!text) return;
-  if (window.AndroidTTS) { try { AndroidTTS.stop(); AndroidTTS.speak(text, 0.85); } catch {} return; }
-  if ('speechSynthesis' in window) {
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.85; speechSynthesis.speak(u); } catch {}
+  sayReset();
+  const my = sayTok;
+  if (window.AndroidTTS) {
+    const A = window.AndroidTTS;      // speak()가 앞의 소리를 알아서 끊으므로 stop()은 부르지 않음
+    let left = 10;
+    const attempt = () => {
+      if (my !== sayTok) return;
+      let ok = false; try { ok = A.speak(text, 0.85); } catch {}
+      if (ok) { sayMsg(''); return watch(); }
+      if (--left > 0) { sayMsg('폰의 음성을 준비하고 있어요…'); sayTimer = setTimeout(attempt, 300); return; }
+      let rdy = true; try { rdy = A.ready(); } catch {}
+      sayMsg(rdy ? '소리를 읽지 못했어요. 앱을 완전히 닫았다가 다시 열어 주세요. (S2)'
+                 : '폰의 영어 음성이 준비되지 않았어요. 부모님께 보여 주세요. (S1)');
+    };
+    // speak()가 성공했다고 해도 실제로 읽기 시작했는지 확인 (isSpeaking은 앱 v6부터)
+    const watch = () => {
+      if (typeof A.isSpeaking !== 'function') return;
+      const t0 = Date.now();
+      const poll = () => {
+        if (my !== sayTok) return;
+        let on = false; try { on = A.isSpeaking(); } catch {}
+        if (on) return;
+        if (Date.now() - t0 > 2500) return sayMsg('소리가 시작되지 않았어요. 부모님께 보여 주세요. (S3)');
+        sayTimer = setTimeout(poll, 50);
+      };
+      poll();
+    };
+    return attempt();
   }
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance !== 'function') {
+    return sayMsg('이 앱에서는 소리 읽기를 쓸 수 없어요. 앱을 새 버전으로 바꿔야 해요. (S4)');
+  }
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.85;
+  u.onstart = () => { if (my === sayTok) { clearTimeout(sayTimer); sayMsg(''); } };
+  u.onerror = (e) => {
+    if (my !== sayTok || e.error === 'canceled' || e.error === 'interrupted') return;
+    clearTimeout(sayTimer);
+    sayMsg(e.error === 'not-allowed' ? '발음 버튼을 눌러 들어 보세요.' : '브라우저에서 소리를 읽지 못했어요. (S5)');
+  };
+  sayTimer = setTimeout(() => { if (my === sayTok) sayMsg('소리가 시작되지 않았어요. (S6)'); }, 3000);
+  if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(() => { if (my === sayTok) speechSynthesis.speak(u); }, 80); }
+  else speechSynthesis.speak(u);
 }
 function hush() {
+  sayReset();
   if (window.AndroidTTS) try { AndroidTTS.stop(); } catch {}
   if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch {}
 }
@@ -435,7 +479,7 @@ function qCard(w, extra) {
   return `<div class="q"><span class="pos">${esc(posKo(w.pos))}${w.pg ? ` · ${esc(w.pg)}쪽` : ''}</span><span class="ko">${esc(w.ko)}</span>${extra || ''}</div>`;
 }
 function renderQ() {
-  const w = curW(); progress();
+  const w = curW(); progress(); sayReset();
   if (run.mode === 'learn') {
     const open = run.phase === 'open';
     $('rBody').innerHTML = qCard(w, open ? `<span class="en">${esc(w.en)}</span>` : '<span class="note">영어 단어를 떠올려 보세요</span>') +
