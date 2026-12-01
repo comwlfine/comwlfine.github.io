@@ -230,6 +230,18 @@ select { height: 40px; border-radius: 10px; border: 2px solid var(--line); backg
   .round { width: 62px; height: 62px; }
   .mode b { font-size: 18px; }
 }
+/* 태블릿 가로 화면 (폰을 눕힌 낮은 화면은 제외) */
+@media (min-width: 900px) and (min-height: 480px) and (orientation: landscape) {
+  .app { max-width: 1120px; }
+  .tracks, .wlist { display: grid; grid-template-columns: 1fr 1fr; }
+  #pRead:not([hidden]) { display: grid !important; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+  #pRead > .modes { grid-column: 1 / -1; }
+  #pRead > .stage { grid-column: 1; }
+  #pRead > .opts { grid-column: 2; grid-row: 2; }
+  .mode { height: 56px; }
+  .sheet { max-width: 680px; border-radius: 24px; }
+  .sheet-bg { align-items: center; }
+}
 </style>
 </head>
 <body>

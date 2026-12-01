@@ -93,6 +93,12 @@ h1 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 400; font-s
 .soon {
   flex: none; font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 12px; background: var(--bg); color: var(--muted);
 }
+/* 태블릿 가로 화면 (폰을 눕힌 낮은 화면은 제외) */
+@media (min-width: 900px) and (min-height: 480px) and (orientation: landscape) {
+  .app { max-width: 860px; }
+  #menu { display: grid !important; grid-template-columns: 1fr 1fr; }
+  #menu > .card { min-width: 0; }
+}
 </style>
 </head>
 <body>

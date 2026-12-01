@@ -188,6 +188,13 @@ select, input[type="text"] {
   .round { width: 62px; height: 62px; }
   .unit-name { font-size: 28px; }
 }
+/* 태블릿 가로 화면 (폰을 눕힌 낮은 화면은 제외) */
+@media (min-width: 900px) and (min-height: 480px) and (orientation: landscape) {
+  .app { max-width: 1060px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); column-gap: 32px; align-items: start; }
+  .app > * { grid-column: 1 / -1; min-width: 0; }
+  .app > section { grid-column: 2; }
+  .app > section:first-of-type { grid-column: 1; grid-row: 3 / span 4; }
+}
 </style>
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
