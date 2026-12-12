@@ -166,6 +166,9 @@ select { height: 40px; border-radius: 10px; border: 2px solid var(--line); backg
 .wcard .kp { display: block; font-size: 13px; color: var(--muted); }
 .wcard .mn { flex: 1; min-width: 0; font-size: 15px; text-align: right; }
 .wcard .pp { display: block; font-size: 12px; color: var(--muted); }
+.wcard.core { border-color: var(--accent); }
+.wcard .bd { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; vertical-align: 3px; }
+.wsum { margin: 0; font-size: 14px; color: var(--muted); }
 
 .sheet-bg { position: fixed; inset: 0; background: rgba(10,16,28,.5); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
 .sheet {
@@ -807,19 +810,19 @@ audio.addEventListener('pause', () => { if (track && !data) renderPlain(); });
 audio.addEventListener('loadedmetadata', () => { if (track && !data) renderPlain(); });
 
 /* ===================== 단어 ===================== */
-const KINDS = [
-  ['core', '교재 핵심 단어'],
-  ['extra', '더 알아두면 좋은 단어'],
-  ['native', '오지브웨 말 (쪽 아래 풀이)'],
-];
+// 단어는 따라 읽기 진도에 맞춰 장(쪽) 순서로 묶고, 장 안에서는 나오는 차례대로.
+const BADGE = { core: '핵심', native: '오지브웨' };
 function renderWords() {
-  $('pWords').innerHTML = KINDS.map(([k, label]) => {
-    const list = data.words.map((w, i) => [w, i]).filter(([w]) => w.kind === k);
-    if (!list.length) return '';
-    return `<div class="wgroup"><h2>${label} ${list.length}</h2><div class="wlist">${list.map(([w, i]) =>
-      `<button class="wcard" data-w="${i}"><span class="w"><span class="en">${esc(w.w)}</span><span class="kp">[${esc(w.ko)}]</span></span>
-        <span class="mn">${esc(w.mean)}<span class="pp">${pageOf(w.seg) + 1}장</span></span></button>`).join('')}</div></div>`;
-  }).join('') + '<p class="sub" style="font-size:13px">뜻·어원·예문은 이해를 돕기 위해 새로 쓴 설명이에요.</p>';
+  const byPage = new Map();
+  data.words.forEach((w, i) => { const p = pageOf(w.seg); if (!byPage.has(p)) byPage.set(p, []); byPage.get(p).push([w, i]); });
+  const nCore = data.words.filter((w) => w.kind === 'core').length;
+  $('pWords').innerHTML = `<p class="wsum">단어 ${data.words.length}개 · 테두리가 파란 카드는 교재 핵심 단어(${nCore}개)</p>` +
+    [...byPage.keys()].sort((a, b) => a - b).map((p) => {
+      const list = byPage.get(p).sort((x, y) => x[0].seg - y[0].seg);
+      return `<div class="wgroup"><h2>${p + 1}장 · ${list.length}개</h2><div class="wlist">${list.map(([w, i]) =>
+        `<button class="wcard${w.kind === 'core' ? ' core' : ''}" data-w="${i}"><span class="w"><span class="en">${esc(w.w)}${BADGE[w.kind] ? `<span class="bd">${BADGE[w.kind]}</span>` : ''}</span><span class="kp">[${esc(w.ko)}]</span></span>
+        <span class="mn">${esc(w.mean)}</span></button>`).join('')}</div></div>`;
+    }).join('') + '<p class="sub" style="font-size:13px">뜻·어원·예문은 이해를 돕기 위해 새로 쓴 설명이에요.</p>';
 }
 $('pWords').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (b) openWord(+b.dataset.w); });
 
@@ -845,9 +848,9 @@ function openWord(i) {
     <div class="sbtns">${say}<button data-act="ctx">${ICON_BOOK}본문에서 듣기</button></div>
     <div class="box"><h3>어원 · 단어의 뿌리</h3><p>${esc(w.ety)}</p></div>
     ${w.ex ? `<div class="box"><h3>예문</h3><ul class="ex">${w.ex.map(([en, ko]) => `<li>${esc(en)}<span>${esc(ko)}</span></li>`).join('')}</ul></div>` : ''}
-    ${w.syn ? `<div class="box"><h3>비슷한 말</h3>${chips(w.syn)}</div>` : ''}
-    ${w.ant ? `<div class="box"><h3>반대말</h3>${chips(w.ant, 'ant')}</div>` : ''}
-    ${w.rel ? `<div class="box"><h3>같은 뿌리 · 관련 단어</h3>${chips(w.rel)}</div>` : ''}
+    ${w.syn && w.syn.length ? `<div class="box"><h3>비슷한 말</h3>${chips(w.syn)}</div>` : ''}
+    ${w.ant && w.ant.length ? `<div class="box"><h3>반대말</h3>${chips(w.ant, 'ant')}</div>` : ''}
+    ${w.rel && w.rel.length ? `<div class="box"><h3>같은 뿌리 · 관련 단어</h3>${chips(w.rel)}</div>` : ''}
     <p class="sub" style="font-size:13px;text-align:center">${pageOf(w.seg) + 1}장에 나와요</p>`;
   $('sheet').dataset.w = i;
   $('sheetBg').hidden = false;
